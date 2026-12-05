@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>お絵描きタキタリウム - Interactive Digital Aquarium</title>
+  <title>お絵かき多北リウム - Interactive Digital Aquarium</title>
   <!-- Tailwind CSS -->
   <script src="https://cdn.tailwindcss.com"></script>
   <!-- Google Fonts: Zen Maru Gothic & Noto Sans JP -->
@@ -54,15 +54,6 @@
       border-radius: 9999px;
     }
 
-    /* ぷかぷか浮かぶアニメーション */
-    @keyframes floatSlow {
-      0%, 100% { transform: translateY(0px); }
-      50% { transform: translateY(-6px); }
-    }
-    .animate-float {
-      animation: floatSlow 3.5s ease-in-out infinite;
-    }
-
     /* QRコードコンテナの白枠整形 */
     #qrCodeBox img, #qrCodeBox canvas {
       display: block;
@@ -88,8 +79,8 @@
       <div class="flex items-center gap-2.5 bg-slate-900/65 backdrop-blur-md border border-cyan-300/20 px-3.5 py-2 rounded-2xl shadow-xl pointer-events-auto">
         <span class="text-xl sm:text-2xl">🐠</span>
         <div>
-          <h1 class="text-sm sm:text-base font-black tracking-wide text-white leading-tight">お絵描きタキタリウム</h1>
-          <p id="fishCountLabel" class="text-[11px] text-cyan-200/80">泳いでいる生きもの: 3匹</p>
+          <h1 class="text-sm sm:text-base font-black tracking-wide text-white leading-tight">お絵かき多北リウム</h1>
+          <p id="fishCountLabel" class="text-[11px] text-cyan-200/80">泳いでいる生きもの: 4匹</p>
         </div>
       </div>
 
@@ -111,9 +102,16 @@
       </button>
     </div>
 
-    <!-- 右上：iPad連携ルーム番号 & QRコードカード -->
+    <!-- 右上：管理者・iPad連携ルーム番号 & QRコードカード -->
     <div id="syncCard" class="fixed top-3 right-3 sm:top-4 sm:right-4 z-20 flex flex-col items-end gap-1.5">
-      <div class="flex items-center gap-1.5">
+      <div class="flex flex-wrap items-center justify-end gap-1.5">
+        <!-- 管理者：承認待ちキューボタン -->
+        <button id="btnToggleAdminPanel" class="relative flex items-center gap-1.5 bg-amber-500/25 hover:bg-amber-500/35 backdrop-blur-md border border-amber-300/40 px-3 py-1.5 rounded-xl text-xs font-bold text-amber-100 shadow-lg transition active:scale-95" title="投稿された絵の許可・却下を管理します（パスワード: 0920）">
+          <span id="adminLockIcon">🔒</span>
+          <span>管理者</span>
+          <span id="pendingBadge" class="hidden bg-rose-500 text-white text-[10px] font-black px-1.5 py-0.5 rounded-full animate-bounce">0</span>
+        </button>
+
         <!-- リセット・クリアメニュー -->
         <button id="btnResetFish" class="bg-slate-900/65 hover:bg-rose-950/70 backdrop-blur-md border border-white/15 hover:border-rose-400/40 px-2.5 py-1.5 rounded-xl text-xs font-bold text-slate-200 hover:text-rose-200 shadow-lg transition active:scale-95" title="水槽の魚をリセット">
           🧹 リセット
@@ -133,7 +131,7 @@
       </div>
 
       <!-- 展開されるQRコード＆接続案内パネル（コンパクトサイズ・初期は折りたたみ） -->
-      <div id="syncCardBody" class="hidden w-52 sm:w-56 bg-slate-900/80 backdrop-blur-xl border border-cyan-300/25 rounded-2xl p-3 shadow-2xl text-center space-y-2 transition-all">
+      <div id="syncCardBody" class="hidden w-52 sm:w-56 bg-slate-900/85 backdrop-blur-xl border border-cyan-300/25 rounded-2xl p-3 shadow-2xl text-center space-y-2 transition-all">
         <div class="flex items-center justify-between">
           <p class="text-[11px] font-bold text-cyan-200">📱 iPad連携</p>
           <button id="btnCloseSyncBody" class="text-[10px] text-slate-400 hover:text-white px-1.5 py-0.5 rounded bg-white/5">✕ 閉じる</button>
@@ -151,6 +149,45 @@
         <button id="btnCopyRoomLink" class="w-full py-1 px-2.5 rounded-lg bg-white/10 hover:bg-white/15 text-[10px] font-bold text-cyan-200 transition active:scale-95">
           🔗 連携URLをコピー
         </button>
+      </div>
+
+      <!-- 展開される管理者承認パネル（初期は折りたたみ） -->
+      <div id="adminPanelBody" class="hidden w-72 sm:w-80 bg-slate-900/90 backdrop-blur-xl border border-amber-400/35 rounded-2xl p-3.5 shadow-2xl space-y-3 text-left transition-all">
+        <div class="flex items-center justify-between border-b border-white/10 pb-2">
+          <p class="text-xs font-black text-amber-200 flex items-center gap-1.5">
+            <span>🛡️</span>
+            <span>管理者パネル</span>
+          </p>
+          <div class="flex items-center gap-1">
+            <button id="btnLockAdmin" class="text-[10px] text-amber-300 hover:text-white px-1.5 py-0.5 rounded bg-amber-500/20 border border-amber-400/30">🔒 ロック</button>
+            <button id="btnCloseAdminBody" class="text-[10px] text-slate-400 hover:text-white px-1.5 py-0.5 rounded bg-white/5">✕ 閉じる</button>
+          </div>
+        </div>
+
+        <!-- 常に自動許可トグル -->
+        <label class="flex items-center justify-between gap-2 bg-slate-950/70 border border-white/10 px-3 py-2 rounded-xl cursor-pointer">
+          <div>
+            <span class="text-xs font-bold text-white block">常に自動許可する</span>
+            <span id="autoApproveHint" class="text-[10px] text-amber-300/90">現在OFF：管理者が許可した絵だけ泳ぎます</span>
+          </div>
+          <div class="relative inline-flex items-center shrink-0">
+            <input type="checkbox" id="autoApproveToggle" class="sr-only peer" />
+            <div class="w-10 h-5 bg-slate-700 rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:rounded-full after:h-4 after:w-4 after:transition-all peer-checked:bg-emerald-500"></div>
+          </div>
+        </label>
+
+        <!-- 承認待ちキュー一覧 -->
+        <div class="space-y-1.5">
+          <div class="flex items-center justify-between text-[11px] font-bold text-slate-300">
+            <span>承認待ちの投稿</span>
+            <span id="pendingCountText" class="text-amber-300">0件</span>
+          </div>
+          <div id="pendingQueueList" class="max-h-60 overflow-y-auto space-y-2 pr-0.5">
+            <p class="text-[11px] text-slate-400 text-center py-4 bg-slate-950/40 rounded-xl border border-white/5">
+              現在、承認待ちの絵はありません
+            </p>
+          </div>
+        </div>
       </div>
     </div>
 
@@ -340,7 +377,7 @@
           <span>🐠 iPad × 大画面インタラクティブ水族館</span>
         </div>
         <h2 class="text-2xl sm:text-4xl font-black text-white tracking-tight">
-          お絵描きタキタリウムへようこそ！
+          お絵かき多北リウムへようこそ！
         </h2>
         <p class="text-xs sm:text-sm text-slate-300 max-w-lg mx-auto leading-relaxed">
           Apple Pencilや指で描いた海の生きものが、命を吹き込まれて水槽の中をスイスイ泳ぎ回ります。使い方に合わせてモードを選んでください。
@@ -388,6 +425,31 @@
     </div>
   </div>
 
+  <!-- =========================================================
+       4. 管理者パスワード認証モーダル (パスワード: 0920)
+       ========================================================= -->
+  <div id="adminAuthModal" class="fixed inset-0 z-50 hidden items-center justify-center p-4 bg-slate-950/80 backdrop-blur-md">
+    <div class="max-w-xs w-full bg-slate-900 border border-amber-400/40 rounded-3xl p-5 shadow-2xl space-y-4 text-center">
+      <div class="space-y-1">
+        <span class="text-2xl block">🔐</span>
+        <h3 class="text-base font-black text-white">管理者認証</h3>
+        <p class="text-xs text-slate-300">管理者画面を開くには4桁のパスワードを入力してください</p>
+      </div>
+      <div class="space-y-2">
+        <input id="adminPasswordInput" type="password" inputmode="numeric" maxlength="4" placeholder="••••" class="w-full bg-slate-950 border border-white/20 focus:border-amber-400 rounded-xl px-4 py-2.5 text-center font-mono text-xl font-black tracking-[0.4em] text-amber-300 focus:outline-none" />
+        <p id="adminAuthError" class="hidden text-[11px] font-bold text-rose-400">パスワードが違います</p>
+      </div>
+      <div class="grid grid-cols-2 gap-2">
+        <button id="btnCancelAdminAuth" class="py-2 px-3 rounded-xl bg-white/10 hover:bg-white/15 text-xs font-bold text-slate-300 transition">
+          キャンセル
+        </button>
+        <button id="btnSubmitAdminAuth" class="py-2 px-3 rounded-xl bg-amber-500 hover:bg-amber-400 text-xs font-black text-slate-950 transition">
+          解除する
+        </button>
+      </div>
+    </div>
+  </div>
+
   <!-- トースト通知 -->
   <div id="toast" class="fixed top-16 left-1/2 -translate-x-1/2 z-50 pointer-events-none opacity-0 transition-all duration-300 -translate-y-2">
     <div class="bg-slate-900/95 border border-cyan-400/50 text-white px-5 py-2.5 rounded-full shadow-2xl text-xs sm:text-sm font-bold flex items-center gap-2 backdrop-blur-md">
@@ -398,12 +460,14 @@
 
   <script>
     /**
-     * お絵かき水族館 (Interactive Digital Aquarium)
+     * お絵かき多北リウム (Interactive Digital Aquarium)
      * - Apple Pencil / タッチ筆圧対応お絵かきキャンバス
-     * - 余白自動クロップ＆スライス波形変形によるリアルな水中遊泳アニメーション
+     * - 管理者承認フロー（パスワード: 0920 / 自動許可ON・OFF切り替え）
+     * - 初期メンバー4匹（クマノミくん・ぷかぷかクラゲ・アオウミガメ・ぶつみん）
      * - PeerJS (WebRTC) + BroadcastChannel による iPad ⇔ 大画面リアルタイム連携
-     * - エサやりタップ＆ウェブカメラ手かざしインタラクション
      */
+
+    const ADMIN_PASSWORD = '0920';
 
     // =========================================================
     // 1. サウンドエフェクト (Web Audio API 合成音)
@@ -426,7 +490,6 @@
         if (!this.ctx) return;
 
         const now = this.ctx.currentTime;
-        // ぽちゃん・ぷくぷくという3連泡音
         [0, 0.09, 0.19].forEach((offset, idx) => {
           const osc = this.ctx.createOscillator();
           const gain = this.ctx.createGain();
@@ -472,12 +535,15 @@
       roomCode: '',
       deepSeaMode: false,
       camInteractEnabled: false,
+      adminUnlocked: false,
+      autoApprove: false, // false: 管理者画面で許可してから泳ぐ / true: 常に自動許可
+      pendingSubmissions: [], // 承認待ち投稿キュー
       creatures: [],
       foods: [],
       bubbles: [],
       ripples: [],
       seaweeds: [],
-      handAttractor: null // { x, y, active, timer }
+      handAttractor: null
     };
 
     // トースト表示
@@ -497,13 +563,12 @@
     // =========================================================
     // 3. 2台連携・通信エンジン (PeerJS + BroadcastChannel)
     // =========================================================
-    const PEER_PREFIX = 'oekaki-aquarium-jp-';
+    const PEER_PREFIX = 'oekaki-takita-aquarium-';
     let peer = null;
-    let hostConnections = []; // 水槽側が保持するiPad接続リスト
-    let clientConnection = null; // iPad側が保持する水槽への接続
-    const bc = ('BroadcastChannel' in window) ? new BroadcastChannel('oekaki_aquarium_sync') : null;
+    let hostConnections = [];
+    let clientConnection = null;
+    const bc = ('BroadcastChannel' in window) ? new BroadcastChannel('oekaki_takita_sync') : null;
 
-    // 同一ブラウザ別タブ間通信
     if (bc) {
       bc.onmessage = (event) => {
         if (event.data && event.data.type === 'NEW_CREATURE') {
@@ -533,7 +598,6 @@
       const infoEl = document.getElementById('peerConnectionInfo');
       qrBox.innerHTML = '';
 
-      // プレビュー環境（blob / srcdoc / nullオリジン）かどうか判定
       const isSandboxed = window.location.protocol === 'blob:' ||
                           window.location.protocol === 'data:' ||
                           window.location.origin === 'null' ||
@@ -541,19 +605,18 @@
 
       if (isSandboxed) {
         qrBox.innerHTML = `
-          <div class="p-2 text-center space-y-1">
-            <span class="text-2xl block">⚠️</span>
-            <span class="text-[11px] font-bold text-slate-800 block leading-tight">プレビュー環境のため<br>外部QRは無効です</span>
+          <div class="p-1.5 text-center space-y-0.5">
+            <span class="text-base block">⚠️</span>
+            <p class="text-[9px] font-bold text-slate-800 leading-tight">プレビュー表示中</p>
+            <p class="text-[8px] text-slate-600 leading-tight">GitHub等で公開するとQRが出ます</p>
           </div>
         `;
-        infoEl.innerHTML = 'HTMLを保存してWeb公開（Netlify等）またはローカルサーバーで開くとQRコードが有効になります。<br>今は<strong>「ここで絵を描く」</strong>ですぐ遊べます！';
+        infoEl.textContent = '1画面モードまたは同ブラウザの別タブで動作します。';
         document.getElementById('peerStatusDot').className = 'w-2 h-2 rounded-full bg-amber-400';
         return;
       }
 
-      // 公開URL / ローカルサーバーURLの場合は有効なQRコードを生成
       const shareUrl = `${window.location.origin}${window.location.pathname}?room=${appState.roomCode}`;
-
       if (typeof QRCode !== 'undefined') {
         new QRCode(qrBox, {
           text: shareUrl,
@@ -563,98 +626,207 @@
           colorLight: '#ffffff',
           correctLevel: QRCode.CorrectLevel.M
         });
-      } else {
-        qrBox.innerHTML = `<span class="text-xs font-bold text-slate-700">ID: ${appState.roomCode}</span>`;
       }
 
       if (typeof Peer === 'undefined') {
-        infoEl.textContent = 'オフラインモード（同じPC内の別タブと自動連携します）';
+        infoEl.textContent = '通信ライブラリ未読込のためローカル動作モードです。';
         return;
       }
 
-      if (peer) peer.destroy();
-      peer = new Peer(PEER_PREFIX + appState.roomCode);
+      if (peer) {
+        try { peer.destroy(); } catch (e) {}
+      }
 
-      peer.on('open', () => {
-        document.getElementById('peerStatusDot').className = 'w-2 h-2 rounded-full bg-emerald-400 animate-pulse';
-      });
-
-      peer.on('connection', (conn) => {
-        hostConnections.push(conn);
-        document.getElementById('peerConnectionInfo').textContent = `✨ iPad接続中（${hostConnections.length}台）！描いた絵がすぐ届きます`;
-        showToast('iPadが水槽に接続されました！');
-
-        conn.on('data', (data) => {
-          if (data && data.type === 'NEW_CREATURE') {
-            receiveCreatureData(data.payload);
-          }
+      try {
+        peer = new Peer(PEER_PREFIX + appState.roomCode);
+        peer.on('open', () => {
+          document.getElementById('peerStatusDot').className = 'w-2 h-2 rounded-full bg-emerald-400 animate-pulse';
+          infoEl.textContent = 'iPadでQRを読み取るか、4桁IDを入力して接続します。';
         });
-
-        conn.on('close', () => {
-          hostConnections = hostConnections.filter(c => c !== conn);
-          if (hostConnections.length === 0) {
-            document.getElementById('peerConnectionInfo').textContent = 'iPadでQRコードを読み取るか、ルーム番号を入力して接続してください。';
-          }
+        peer.on('connection', (conn) => {
+          hostConnections.push(conn);
+          conn.on('open', () => {
+            showToast(`iPadが接続されました！（接続台数: ${hostConnections.length}台）`);
+            infoEl.textContent = `接続中のiPad: ${hostConnections.length}台`;
+          });
+          conn.on('data', (data) => {
+            if (data && data.type === 'NEW_CREATURE') {
+              receiveCreatureData(data.payload);
+            }
+          });
+          conn.on('close', () => {
+            hostConnections = hostConnections.filter(c => c !== conn);
+            infoEl.textContent = hostConnections.length > 0
+              ? `接続中のiPad: ${hostConnections.length}台`
+              : 'iPadでQRを読み取るか、4桁IDを入力して接続します。';
+          });
         });
-      });
-
-      peer.on('error', (err) => {
-        console.warn('PeerJS Host Warning:', err);
-      });
+        peer.on('error', (err) => {
+          console.warn('PeerJS Host Warning:', err);
+          infoEl.textContent = 'オンライン待機中（同ブラウザ別タブ連携も有効）';
+        });
+      } catch (e) {
+        console.warn('PeerJS初期化スキップ:', e);
+      }
     }
 
-    // iPadパッド側（クライアント）として水槽ホストに接続
-    function connectToAquariumRoom(code) {
-      const cleanCode = (code || '').trim().toUpperCase();
+    // iPad側（クライアント）として大画面水槽に接続
+    function connectToAquariumRoom(targetCode) {
+      const cleanCode = (targetCode || '').trim().toUpperCase();
       if (cleanCode.length !== 4) {
-        showToast('4桁のルーム番号を入力してください');
+        showToast('4桁のルームIDを入力してください');
         return;
       }
 
-      appState.roomCode = cleanCode;
       document.getElementById('targetRoomInput').value = cleanCode;
       const statusEl = document.getElementById('padConnectionStatus');
       statusEl.textContent = `ルーム [${cleanCode}] に接続中...`;
 
       if (typeof Peer === 'undefined') {
-        statusEl.textContent = `同一ブラウザ連携待機中 [${cleanCode}]`;
+        statusEl.textContent = '通信ライブラリが見つかりません';
         return;
       }
 
-      if (peer) peer.destroy();
-      peer = new Peer();
+      if (peer) {
+        try { peer.destroy(); } catch (e) {}
+      }
 
-      peer.on('open', () => {
-        const conn = peer.connect(PEER_PREFIX + cleanCode, { reliable: true });
-        conn.on('open', () => {
-          clientConnection = conn;
-          statusEl.textContent = `🟢 水槽 [${cleanCode}] と接続完了！描いた絵を送信できます`;
-          statusEl.className = 'text-[11px] text-emerald-300 font-bold';
-          showToast(`水槽 [${cleanCode}] に接続しました！`);
+      try {
+        peer = new Peer();
+        peer.on('open', () => {
+          clientConnection = peer.connect(PEER_PREFIX + cleanCode, { reliable: true });
+          clientConnection.on('open', () => {
+            statusEl.textContent = `✅ 大画面水槽 [${cleanCode}] と接続完了！`;
+            showToast(`大画面水槽 [${cleanCode}] に接続しました！`);
+          });
+          clientConnection.on('close', () => {
+            statusEl.textContent = '接続が切れました。再度「接続」を押してください';
+          });
+          clientConnection.on('error', () => {
+            statusEl.textContent = '接続エラー：ルームIDを確認してください';
+          });
         });
-        conn.on('close', () => {
-          clientConnection = null;
-          statusEl.textContent = `🔴 切断されました（再接続するには「接続」を押してください）`;
-          statusEl.className = 'text-[11px] text-rose-300';
+        peer.on('error', () => {
+          statusEl.textContent = '水槽が見つかりませんでした（IDを確認してください）';
         });
-        conn.on('error', () => {
-          statusEl.textContent = `⚠️ ルーム [${cleanCode}] が見つかりません`;
-        });
-      });
+      } catch (e) {
+        statusEl.textContent = '接続の初期化に失敗しました';
+      }
     }
 
-    // 送信された生きものデータを受信して水槽へ追加
+    // 送信された生きものデータを受信して処理（自動許可ONなら即泳がせ、OFFなら管理者キューへ）
     function receiveCreatureData(payload) {
       if (!payload || !payload.imageData) return;
+
+      if (appState.autoApprove) {
+        approveAndReleaseCreature(payload);
+      } else {
+        const submission = {
+          id: 'sub-' + Date.now() + '-' + Math.random().toString(36).slice(2, 6),
+          imageData: payload.imageData,
+          swimType: payload.swimType || 'fish',
+          name: payload.name || '',
+          timestamp: new Date().toLocaleTimeString('ja-JP', { hour: '2-digit', minute: '2-digit', second: '2-digit' })
+        };
+        appState.pendingSubmissions.push(submission);
+        renderPendingQueue();
+        SoundFX.playFeedDrop();
+        const label = submission.name ? `「${submission.name}」` : '新しいイラスト';
+        showToast(`🛡️ ${label}が届きました！管理者画面で許可してください`);
+      }
+    }
+
+    // 許可された生きものを実際に水槽へ放つ
+    function approveAndReleaseCreature(payload) {
       spawnCreatureFromDataURL(
         payload.imageData,
         payload.swimType || 'fish',
         payload.name || '',
-        true // 入水エフェクト付き
+        true
       );
       SoundFX.playBubbleSplash();
       const label = payload.name ? `「${payload.name}」` : '新しい生きもの';
       showToast(`${label}が海へ飛び込みました！`);
+    }
+
+    // 管理者画面の承認待ちリストUIを更新
+    function renderPendingQueue() {
+      const listEl = document.getElementById('pendingQueueList');
+      const badgeEl = document.getElementById('pendingBadge');
+      const countTextEl = document.getElementById('pendingCountText');
+      const count = appState.pendingSubmissions.length;
+
+      countTextEl.textContent = `${count}件`;
+      if (count > 0) {
+        badgeEl.textContent = count;
+        badgeEl.classList.remove('hidden');
+      } else {
+        badgeEl.classList.add('hidden');
+      }
+
+      if (count === 0) {
+        listEl.innerHTML = `
+          <p class="text-[11px] text-slate-400 text-center py-4 bg-slate-950/40 rounded-xl border border-white/5">
+            現在、承認待ちの絵はありません
+          </p>
+        `;
+        return;
+      }
+
+      const swimLabels = { fish: '🐟 スイスイ', jelly: '🪼 ふわふわ', glide: '🐢 ゆったり' };
+      listEl.innerHTML = '';
+
+      appState.pendingSubmissions.forEach((item) => {
+        const card = document.createElement('div');
+        card.className = 'flex items-center gap-2.5 bg-slate-950/80 border border-white/10 p-2 rounded-xl';
+
+        const thumbWrap = document.createElement('div');
+        thumbWrap.className = 'w-14 h-14 rounded-lg bg-sky-900/60 border border-cyan-300/20 flex items-center justify-center overflow-hidden shrink-0 p-1';
+        const img = document.createElement('img');
+        img.src = item.imageData;
+        img.className = 'max-w-full max-h-full object-contain';
+        thumbWrap.appendChild(img);
+
+        const info = document.createElement('div');
+        info.className = 'flex-1 min-w-0';
+        const title = document.createElement('p');
+        title.className = 'text-xs font-bold text-white truncate';
+        title.textContent = item.name || 'なまえなし';
+        const meta = document.createElement('p');
+        meta.className = 'text-[10px] text-slate-400';
+        meta.textContent = `${swimLabels[item.swimType] || '🐟'} • ${item.timestamp}`;
+        info.appendChild(title);
+        info.appendChild(meta);
+
+        const actions = document.createElement('div');
+        actions.className = 'flex flex-col gap-1 shrink-0';
+
+        const btnApprove = document.createElement('button');
+        btnApprove.className = 'px-2.5 py-1 rounded-lg bg-emerald-500 hover:bg-emerald-400 text-slate-950 text-[11px] font-black transition active:scale-95';
+        btnApprove.textContent = '✅ 許可';
+        btnApprove.onclick = () => {
+          appState.pendingSubmissions = appState.pendingSubmissions.filter(s => s.id !== item.id);
+          renderPendingQueue();
+          approveAndReleaseCreature(item);
+        };
+
+        const btnReject = document.createElement('button');
+        btnReject.className = 'px-2.5 py-1 rounded-lg bg-rose-500/25 hover:bg-rose-500/40 text-rose-200 text-[10px] font-bold transition active:scale-95';
+        btnReject.textContent = '🗑️ 却下';
+        btnReject.onclick = () => {
+          appState.pendingSubmissions = appState.pendingSubmissions.filter(s => s.id !== item.id);
+          renderPendingQueue();
+          showToast('投稿を却下しました');
+        };
+
+        actions.appendChild(btnApprove);
+        actions.appendChild(btnReject);
+
+        card.appendChild(thumbWrap);
+        card.appendChild(info);
+        card.appendChild(actions);
+        listEl.appendChild(card);
+      });
     }
 
     // =========================================================
@@ -670,7 +842,6 @@
     }
     window.addEventListener('resize', resizeAquariumCanvas);
 
-    // 海藻の初期化
     function initSeaweeds() {
       const count = Math.max(8, Math.floor(aqCanvas.width / 110));
       appState.seaweeds = [];
@@ -685,7 +856,6 @@
       }
     }
 
-    // 泡の初期化
     function initBubbles() {
       appState.bubbles = [];
       for (let i = 0; i < 38; i++) {
@@ -699,11 +869,9 @@
       }
     }
 
-    // 画像URLから生きものオブジェクトを生成して水槽に追加
     function spawnCreatureFromDataURL(dataURL, swimType = 'fish', name = '', isEntrySplash = false, customTargetSize = null) {
       const img = new Image();
       img.onload = () => {
-        // 表示サイズの正規化（指定サイズがある場合は優先し、高解像度のまま表示）
         const maxDim = Math.max(img.width, img.height);
         const targetSize = customTargetSize || (140 + Math.random() * 45);
         const scale = targetSize / Math.max(1, maxDim);
@@ -715,7 +883,7 @@
           ? aqCanvas.width * (0.25 + Math.random() * 0.5)
           : Math.random() * (aqCanvas.width - 200) + 100;
         const startY = isEntrySplash
-          ? 70 // 上から海へ飛び込む！
+          ? 70
           : 120 + Math.random() * Math.max(150, aqCanvas.height - 260);
 
         const creature = {
@@ -723,14 +891,14 @@
           img,
           w: drawW,
           h: drawH,
-          swimType, // 'fish' | 'jelly' | 'glide'
+          swimType,
           name,
           x: startX,
           y: startY,
           vx: dir * (swimType === 'jelly' ? 0.55 : swimType === 'glide' ? 1.1 : 1.7 + Math.random() * 0.9),
           vy: isEntrySplash ? 4.5 : (Math.random() - 0.5) * 0.5,
-          dir, // 1: 右向き, -1: 左向き
-          flipScale: dir, // 滑らかな反転アニメーション用 (-1.0 〜 1.0)
+          dir,
+          flipScale: dir,
           phase: Math.random() * Math.PI * 2,
           baseSpeed: swimType === 'jelly' ? 0.65 : swimType === 'glide' ? 1.25 : 1.85 + Math.random() * 0.9,
           targetY: 140 + Math.random() * Math.max(150, aqCanvas.height - 280),
@@ -741,7 +909,6 @@
         updateFishCountLabel();
 
         if (isEntrySplash) {
-          // 入水時の泡パーティクルと波紋
           appState.ripples.push({ x: startX, y: startY, r: 10, alpha: 0.9 });
           for (let i = 0; i < 18; i++) {
             appState.bubbles.push({
@@ -761,19 +928,16 @@
       document.getElementById('fishCountLabel').textContent = `泳いでいる生きもの: ${appState.creatures.length}匹`;
     }
 
-    // 初期サンプル魚（手描き風の可愛い魚・クラゲ・カメをプログラム描画で生成）
     function createSampleCreatures() {
       const samples = [
         {
           swimType: 'fish',
           name: 'クマノミくん',
           draw(ctx) {
-            // 胴体
             ctx.fillStyle = '#ff7b00';
             ctx.beginPath();
             ctx.ellipse(115, 80, 62, 38, 0, 0, Math.PI * 2);
             ctx.fill();
-            // 尾びれ
             ctx.beginPath();
             ctx.moveTo(58, 80);
             ctx.lineTo(22, 48);
@@ -781,17 +945,14 @@
             ctx.lineTo(22, 112);
             ctx.closePath();
             ctx.fill();
-            // 白い縞模様
             ctx.fillStyle = '#ffffff';
             ctx.fillRect(92, 45, 13, 70);
             ctx.fillRect(132, 49, 11, 62);
-            // 輪郭線
             ctx.strokeStyle = '#1e293b';
             ctx.lineWidth = 4;
             ctx.beginPath();
             ctx.ellipse(115, 80, 62, 38, 0, 0, Math.PI * 2);
             ctx.stroke();
-            // 目
             ctx.fillStyle = '#ffffff';
             ctx.beginPath();
             ctx.arc(154, 72, 9, 0, Math.PI * 2);
@@ -806,7 +967,6 @@
           swimType: 'jelly',
           name: 'ぷかぷかクラゲ',
           draw(ctx) {
-            // 足（触手）
             ctx.strokeStyle = '#f472b6';
             ctx.lineWidth = 5;
             ctx.lineCap = 'round';
@@ -816,7 +976,6 @@
               ctx.quadraticCurveTo(x + (idx % 2 === 0 ? 12 : -12), 115, x, 145);
               ctx.stroke();
             });
-            // かさ
             ctx.fillStyle = '#f9a8d4';
             ctx.beginPath();
             ctx.arc(105, 85, 48, Math.PI, 0);
@@ -825,7 +984,6 @@
             ctx.strokeStyle = '#db2777';
             ctx.lineWidth = 4;
             ctx.stroke();
-            // ニコニコ目
             ctx.fillStyle = '#1e293b';
             ctx.beginPath();
             ctx.arc(92, 70, 4, 0, Math.PI * 2);
@@ -837,16 +995,13 @@
           swimType: 'glide',
           name: 'アオウミガメ',
           draw(ctx) {
-            // ヒレ
             ctx.fillStyle = '#10b981';
             ctx.beginPath();
             ctx.ellipse(125, 108, 16, 32, 0.5, 0, Math.PI * 2);
             ctx.fill();
-            // 頭
             ctx.beginPath();
             ctx.ellipse(172, 78, 22, 14, -0.1, 0, Math.PI * 2);
             ctx.fill();
-            // 甲羅
             ctx.fillStyle = '#059669';
             ctx.beginPath();
             ctx.arc(105, 82, 52, Math.PI, 0);
@@ -855,7 +1010,6 @@
             ctx.strokeStyle = '#064e3b';
             ctx.lineWidth = 4;
             ctx.stroke();
-            // 目
             ctx.fillStyle = '#0f172a';
             ctx.beginPath();
             ctx.arc(180, 74, 4, 0, Math.PI * 2);
@@ -873,15 +1027,13 @@
         spawnCreatureFromDataURL(c.toDataURL('image/png'), s.swimType, s.name, false);
       });
 
-      // アップロードされた海バージョンキャラクターを画質を保ったまま背景透過して泳がせる
-      // （ローカル画像が読み込めないプレビュー環境でも確実に泳ぐよう内蔵高精細イラストへフォールバック）
+      // 4匹目の初期メンバー「ぶつみん」
       const spawnBuiltInMarineCharacter = () => {
         const c = document.createElement('canvas');
         c.width = 240;
         c.height = 240;
         const ctx = c.getContext('2d');
 
-        // 青いマント（後ろ）
         ctx.fillStyle = '#1d4ed8';
         ctx.strokeStyle = '#0f172a';
         ctx.lineWidth = 4;
@@ -894,7 +1046,6 @@
         ctx.fill();
         ctx.stroke();
 
-        // マントの白ライン
         ctx.strokeStyle = '#ffffff';
         ctx.lineWidth = 3;
         ctx.beginPath();
@@ -902,7 +1053,6 @@
         ctx.lineTo(191, 182);
         ctx.stroke();
 
-        // ダイビングタンク（酸素ボンベ）
         ctx.fillStyle = '#38bdf8';
         ctx.strokeStyle = '#0f172a';
         ctx.lineWidth = 3.5;
@@ -911,37 +1061,32 @@
         ctx.fill();
         ctx.stroke();
 
-        // 右上の丸い耳（ボンボン）
         ctx.fillStyle = '#ffffff';
         ctx.beginPath();
         ctx.arc(174, 72, 18, 0, Math.PI * 2);
         ctx.fill();
         ctx.stroke();
 
-        // 胴体と両手
         ctx.fillStyle = '#ffffff';
         ctx.beginPath();
-        ctx.ellipse(62, 145, 34, 17, -0.35, 0, Math.PI * 2); // 左手
+        ctx.ellipse(62, 145, 34, 17, -0.35, 0, Math.PI * 2);
         ctx.fill();
         ctx.stroke();
         ctx.beginPath();
-        ctx.ellipse(178, 145, 34, 17, 0.35, 0, Math.PI * 2); // 右手
+        ctx.ellipse(178, 145, 34, 17, 0.35, 0, Math.PI * 2);
         ctx.fill();
         ctx.stroke();
 
-        // メインの白い体
         ctx.beginPath();
         ctx.ellipse(120, 155, 56, 48, 0, 0, Math.PI * 2);
         ctx.fill();
         ctx.stroke();
 
-        // 左足
         ctx.beginPath();
         ctx.ellipse(90, 198, 22, 14, 0.1, 0, Math.PI * 2);
         ctx.fill();
         ctx.stroke();
 
-        // 右足（ma=F）
         ctx.save();
         ctx.translate(154, 194);
         ctx.rotate(-0.25);
@@ -956,7 +1101,6 @@
         ctx.fillText('ma=F', 0, 1);
         ctx.restore();
 
-        // お腹のポケットと「高」エンブレム
         ctx.strokeStyle = '#94a3b8';
         ctx.lineWidth = 2.5;
         ctx.beginPath();
@@ -971,7 +1115,6 @@
         ctx.textAlign = 'center';
         ctx.fillText('高', 120, 175);
 
-        // 頭（白い顔）
         ctx.fillStyle = '#ffffff';
         ctx.strokeStyle = '#0f172a';
         ctx.lineWidth = 4;
@@ -980,7 +1123,6 @@
         ctx.fill();
         ctx.stroke();
 
-        // 宇宙帽子
         ctx.fillStyle = '#1e40af';
         ctx.beginPath();
         ctx.ellipse(120, 76, 65, 34, 0, Math.PI, 0);
@@ -988,7 +1130,6 @@
         ctx.fill();
         ctx.stroke();
 
-        // 帽子の白ライン＆星
         ctx.strokeStyle = '#ffffff';
         ctx.lineWidth = 3;
         ctx.beginPath();
@@ -1002,7 +1143,6 @@
         ctx.arc(152, 58, 3, 0, Math.PI * 2);
         ctx.fill();
 
-        // 頭上の原子モデル
         ctx.save();
         ctx.translate(120, 34);
         ctx.strokeStyle = '#0f172a';
@@ -1015,7 +1155,6 @@
           ctx.stroke();
           ctx.restore();
         });
-        // 中心核＆電子
         ctx.fillStyle = '#facc15';
         ctx.beginPath();
         ctx.arc(0, 0, 6, 0, Math.PI * 2);
@@ -1037,14 +1176,12 @@
         });
         ctx.restore();
 
-        // ほっぺ
         ctx.fillStyle = 'rgba(244, 63, 94, 0.45)';
         ctx.beginPath();
         ctx.ellipse(78, 114, 11, 7, 0, 0, Math.PI * 2);
         ctx.ellipse(162, 114, 11, 7, 0, 0, Math.PI * 2);
         ctx.fill();
 
-        // 目（キラキラ瞳）
         [94, 146].forEach(ex => {
           ctx.fillStyle = '#0f172a';
           ctx.beginPath();
@@ -1060,7 +1197,6 @@
           ctx.fill();
         });
 
-        // 水中ゴーグル（半透明レンズ＋フレーム）
         ctx.fillStyle = 'rgba(186, 230, 253, 0.35)';
         ctx.strokeStyle = '#0284c7';
         ctx.lineWidth = 4.5;
@@ -1069,7 +1205,6 @@
         ctx.fill();
         ctx.stroke();
 
-        // ゴーグルの反射ハイライト
         ctx.strokeStyle = 'rgba(255, 255, 255, 0.75)';
         ctx.lineWidth = 2.5;
         ctx.beginPath();
@@ -1077,7 +1212,6 @@
         ctx.lineTo(94, 92);
         ctx.stroke();
 
-        // レギュレーター（マウスピース）
         ctx.fillStyle = '#475569';
         ctx.strokeStyle = '#0f172a';
         ctx.lineWidth = 2.5;
@@ -1086,7 +1220,6 @@
         ctx.fill();
         ctx.stroke();
 
-        // 緑の蝶ネクタイ
         ctx.fillStyle = '#84cc16';
         ctx.strokeStyle = '#0f172a';
         ctx.lineWidth = 3;
@@ -1124,12 +1257,10 @@
         const offCtx = offCanvas.getContext('2d');
         offCtx.drawImage(charImg, 0, 0);
 
-        // 外周から連続する白背景のみを透過（キャラクター内部の白は維持）
         const imgData = offCtx.getImageData(0, 0, w, h);
         const data = imgData.data;
         const visited = new Uint8Array(w * h);
         const stack = [];
-
         const isNearWhite = (idx) => data[idx] >= 242 && data[idx + 1] >= 242 && data[idx + 2] >= 242;
 
         for (let x = 0; x < w; x++) {
@@ -1156,7 +1287,6 @@
         }
 
         offCtx.putImageData(imgData, 0, 0);
-        // 元の画像の解像度（naturalWidth/Height）を変えず最高画質のまま泳がせる
         spawnCreatureFromDataURL(offCanvas.toDataURL('image/png'), 'glide', 'ぶつみん', false, 125);
       };
       charImg.onerror = () => {
@@ -1165,7 +1295,6 @@
       charImg.src = uploadedCharSrc;
     }
 
-    // 生きものの動きと変形描画
     function updateAndDrawCreatures(time) {
       const W = aqCanvas.width;
       const H = aqCanvas.height;
@@ -1174,11 +1303,7 @@
         c.phase += c.swimType === 'jelly' ? 0.065 : c.swimType === 'glide' ? 0.045 : 0.095;
         if (c.splashTimer > 0) c.splashTimer--;
 
-        // 1. ターゲット探索（エサ または ウェブカメラの手）
         let targetPoint = null;
-        let isRepel = false;
-
-        // 一番近いエサを探す
         let nearestFood = null;
         let minFoodDist = 340;
         for (const f of appState.foods) {
@@ -1191,10 +1316,9 @@
 
         if (nearestFood) {
           targetPoint = { x: nearestFood.x, y: nearestFood.y };
-          // エサに到達したら食べる
           if (minFoodDist < 36) {
             nearestFood.eaten = true;
-            c.splashTimer = 35; // 喜んでキラキラする
+            c.splashTimer = 35;
             appState.ripples.push({ x: c.x, y: c.y, r: 8, alpha: 0.7 });
           }
         } else if (appState.handAttractor && appState.handAttractor.active) {
@@ -1204,7 +1328,6 @@
           }
         }
 
-        // 2. 速度と方向の更新
         if (targetPoint) {
           const dx = targetPoint.x - c.x;
           const dy = targetPoint.y - c.y;
@@ -1216,11 +1339,9 @@
             c.dir = dx >= 0 ? 1 : -1;
           }
         } else {
-          // 通常の自由遊泳
           const desiredVx = c.dir * c.baseSpeed * (c.swimType === 'jelly' ? (0.7 + 0.5 * Math.sin(c.phase)) : 1.0);
           c.vx += (desiredVx - c.vx) * 0.04;
 
-          // 目標水深へ向かうゆるやかな上下移動
           if (Math.random() < 0.008) {
             c.targetY = 110 + Math.random() * Math.max(140, H - 230);
           }
@@ -1232,7 +1353,6 @@
         c.x += c.vx;
         c.y += c.vy;
 
-        // 画面端での折り返し
         const margin = c.w * 0.55 + 30;
         if (c.x < margin) {
           c.x = margin;
@@ -1249,41 +1369,34 @@
           c.vy = -Math.abs(c.vy) * 0.5;
         }
 
-        // 左右向きの滑らかな反転補間
         c.flipScale += (c.dir - c.flipScale) * 0.14;
 
-        // 3. 描画（生きものタイプ別の波形変形アニメーション）
         aqCtx.save();
         aqCtx.translate(c.x, c.y);
 
-        // 入水直後や深海モードでは発光グローを付与
         if (appState.deepSeaMode || c.splashTimer > 0) {
           aqCtx.shadowBlur = c.splashTimer > 0 ? 28 : 18;
           aqCtx.shadowColor = c.splashTimer > 0 ? '#38bdf8' : '#22d3ee';
         }
 
-        // 進行方向に応じたわずかな傾き
         const tilt = Math.max(-0.28, Math.min(0.28, c.vy * 0.08)) * c.dir;
         aqCtx.scale(c.flipScale, 1);
         aqCtx.rotate(tilt);
 
         if (c.swimType === 'jelly') {
-          // 【ふわふわクラゲ】傘の収縮・拡張アニメーション
           const pulse = Math.sin(c.phase);
           const sx = 1 + pulse * 0.12;
           const sy = 1 - pulse * 0.14;
           aqCtx.scale(sx, sy);
           aqCtx.drawImage(c.img, -c.w / 2, -c.h / 2, c.w, c.h);
         } else {
-          // 【スイスイ魚 / ゆったり泳ぎ】画像を縦スライス分割してサイン波でくねらせる！
           const slices = 14;
           const srcSliceW = c.img.width / slices;
           const dstSliceW = c.w / slices;
           const amp = c.swimType === 'glide' ? 3.5 : 6.5;
 
           for (let i = 0; i < slices; i++) {
-            // 右向き描画なので、左側(i=0)が尾びれ側、右側(i=slices-1)が頭側
-            const tailWeight = 1 - (i / slices); // 尾びれほど大きく揺れる
+            const tailWeight = 1 - (i / slices);
             const waveOffset = Math.sin(c.phase - i * 0.45) * amp * (0.25 + tailWeight * 0.95);
 
             aqCtx.drawImage(
@@ -1295,7 +1408,6 @@
         }
         aqCtx.restore();
 
-        // 名前ラベルがある場合は頭上に控えめに表示
         if (c.name) {
           aqCtx.save();
           aqCtx.font = 'bold 12px "Zen Maru Gothic", sans-serif';
@@ -1308,17 +1420,14 @@
         }
       }
 
-      // 食べられたエサを除去
       appState.foods = appState.foods.filter(f => !f.eaten && f.y < H - 30);
     }
 
-    // 水槽全体のメイン描画ループ
     function renderAquariumLoop(timestamp) {
       const W = aqCanvas.width;
       const H = aqCanvas.height;
       const t = timestamp * 0.001;
 
-      // 1. 海の背景グラデーション（昼の海 vs 深海モード）
       const bgGrad = aqCtx.createLinearGradient(0, 0, 0, H);
       if (appState.deepSeaMode) {
         bgGrad.addColorStop(0, '#020617');
@@ -1332,7 +1441,6 @@
       aqCtx.fillStyle = bgGrad;
       aqCtx.fillRect(0, 0, W, H);
 
-      // 2. 水面から差し込む光のカーテン（ゴッドレイ）
       aqCtx.save();
       aqCtx.globalCompositeOperation = 'screen';
       for (let i = 0; i < 6; i++) {
@@ -1353,7 +1461,6 @@
       }
       aqCtx.restore();
 
-      // 3. 遠景の海底シルエット＆砂地
       aqCtx.fillStyle = appState.deepSeaMode ? '#030d1c' : '#0a3a5c';
       aqCtx.beginPath();
       aqCtx.moveTo(0, H);
@@ -1365,7 +1472,6 @@
       aqCtx.closePath();
       aqCtx.fill();
 
-      // 4. ゆらゆら揺れる海藻
       for (const sw of appState.seaweeds) {
         aqCtx.save();
         aqCtx.strokeStyle = appState.deepSeaMode ? `hsla(${sw.hue}, 65%, 28%, 0.7)` : `hsla(${sw.hue}, 70%, 38%, 0.85)`;
@@ -1382,7 +1488,6 @@
         aqCtx.restore();
       }
 
-      // 5. 手前の海底砂地
       const sandGrad = aqCtx.createLinearGradient(0, H - 55, 0, H);
       if (appState.deepSeaMode) {
         sandGrad.addColorStop(0, '#07192e');
@@ -1394,10 +1499,8 @@
       aqCtx.fillStyle = sandGrad;
       aqCtx.fillRect(0, H - 42, W, 42);
 
-      // 6. 生きものたちの更新と描画
       updateAndDrawCreatures(t);
 
-      // 7. エサの描画と落下
       for (const f of appState.foods) {
         f.y += f.vy;
         f.x += Math.sin(t * 4 + f.wobble) * 0.4;
@@ -1411,7 +1514,6 @@
         aqCtx.restore();
       }
 
-      // 8. 立ち昇る泡パーティクル
       for (const b of appState.bubbles) {
         b.y -= b.speed;
         b.x += Math.sin(t * 2 + b.wobble) * 0.45;
@@ -1430,7 +1532,6 @@
         aqCtx.restore();
       }
 
-      // 9. タップ・入水波紋
       for (let i = appState.ripples.length - 1; i >= 0; i--) {
         const rp = appState.ripples[i];
         rp.r += 2.2;
@@ -1448,7 +1549,6 @@
         aqCtx.restore();
       }
 
-      // 10. カメラ手かざしインジケーター表示
       if (appState.handAttractor && appState.handAttractor.active) {
         const hx = appState.handAttractor.x;
         const hy = appState.handAttractor.y;
@@ -1466,7 +1566,6 @@
       requestAnimationFrame(renderAquariumLoop);
     }
 
-    // 水槽タップでエサを落とす
     aqCanvas.addEventListener('pointerdown', (e) => {
       const rect = aqCanvas.getBoundingClientRect();
       const x = e.clientX - rect.left;
@@ -1567,7 +1666,7 @@
     const guideCtx = guideCanvas.getContext('2d');
 
     const padState = {
-      tool: 'pen', // 'pen' | 'neon' | 'eraser'
+      tool: 'pen',
       color: '#ff4d6d',
       size: 14,
       swimType: 'fish',
@@ -1575,7 +1674,7 @@
       isDrawing: false,
       lastX: 0,
       lastY: 0,
-      history: [] // Undo用 ImageData スタック
+      history: []
     };
 
     function resizePadCanvases() {
@@ -1584,7 +1683,6 @@
       const rect = container.getBoundingClientRect();
       if (rect.width === 0 || rect.height === 0) return;
 
-      // 現在の絵を退避
       let temp = null;
       if (padCanvas.width > 0 && padCanvas.height > 0) {
         temp = document.createElement('canvas');
@@ -1609,7 +1707,6 @@
       }
     });
 
-    // 下絵ガイドの描画（右向きシルエット点線）
     function renderGuideOutline() {
       const w = guideCanvas.width;
       const h = guideCanvas.height;
@@ -1634,7 +1731,6 @@
         guideCtx.lineTo(-130, 48);
         guideCtx.closePath();
         guideCtx.stroke();
-        // 目の位置目安
         guideCtx.beginPath();
         guideCtx.arc(72, -14, 10, 0, Math.PI * 2);
         guideCtx.stroke();
@@ -1675,7 +1771,6 @@
       guideCtx.restore();
     }
 
-    // Undo履歴保存
     function savePadSnapshot() {
       if (padCanvas.width === 0 || padCanvas.height === 0) return;
       if (padState.history.length >= 15) padState.history.shift();
@@ -1691,7 +1786,6 @@
       }
     }
 
-    // Pointer Events（Apple Pencil 筆圧・指タッチ・マウス統一処理）
     padCanvas.addEventListener('pointerdown', (e) => {
       e.preventDefault();
       padCanvas.setPointerCapture(e.pointerId);
@@ -1702,7 +1796,6 @@
       padState.lastX = e.clientX - rect.left;
       padState.lastY = e.clientY - rect.top;
 
-      // 点打ち（タップのみ）でも描けるようにする
       drawStrokeSegment(padState.lastX, padState.lastY, padState.lastX + 0.1, padState.lastY + 0.1, e.pressure);
     });
 
@@ -1729,7 +1822,6 @@
     padCanvas.addEventListener('pointercancel', endPadStroke);
 
     function drawStrokeSegment(x1, y1, x2, y2, pressure = 0.5) {
-      // Apple Pencil の筆圧が取得できる場合は線の太さに反映
       const pFactor = (pressure && pressure > 0 && pressure !== 0.5) ? (0.55 + pressure * 0.9) : 1.0;
       const lineW = padState.size * pFactor;
 
@@ -1754,7 +1846,6 @@
         padCtx.lineTo(x2, y2);
         padCtx.stroke();
 
-        // 中心の明るい白芯
         padCtx.shadowBlur = 0;
         padCtx.strokeStyle = '#ffffff';
         padCtx.lineWidth = Math.max(2, lineW * 0.35);
@@ -1763,7 +1854,6 @@
         padCtx.lineTo(x2, y2);
         padCtx.stroke();
       } else {
-        // クレヨン / ペン
         padCtx.strokeStyle = padState.color;
         padCtx.beginPath();
         padCtx.moveTo(x1, y1);
@@ -1773,7 +1863,6 @@
       padCtx.restore();
     }
 
-    // 描かれた絵の透明余白を自動トリミングしてクリーンなPNG DataURLを返す
     function extractTrimmedCreaturePNG() {
       const w = padCanvas.width;
       const h = padCanvas.height;
@@ -1807,7 +1896,6 @@
       const cropW = maxX - minX + 1;
       const cropH = maxY - minY + 1;
 
-      // 通信負荷を抑えるため最大幅/高さを 340px にリサイズ出力
       const maxOut = 340;
       const scale = Math.min(1, maxOut / Math.max(cropW, cropH));
       const outCanvas = document.createElement('canvas');
@@ -1819,7 +1907,6 @@
       return outCanvas.toDataURL('image/png');
     }
 
-    // 「海へ泳がせる！」実行処理
     function sendDrawingToOcean() {
       const dataURL = extractTrimmedCreaturePNG();
       if (!dataURL) {
@@ -1834,28 +1921,26 @@
         name
       };
 
-      // 1) WebRTC (PeerJS) で大画面水槽へ送信
       if (clientConnection && clientConnection.open) {
         clientConnection.send({ type: 'NEW_CREATURE', payload });
         SoundFX.playBubbleSplash();
-        showToast('大画面の水槽へ送信しました！🌊');
+        showToast('送信しました！管理者の許可後に海へ泳ぎ出します🌊');
       }
 
-      // 2) BroadcastChannel で別タブ水槽へ送信
       if (bc) {
         bc.postMessage({ type: 'NEW_CREATURE', payload });
       }
 
-      // 3) 1画面モードの場合は自分の水槽にもすぐ出現させる
       if (appState.mode !== 'pad') {
         receiveCreatureData(payload);
         closeDrawingStudio();
+        if (!appState.autoApprove && appState.adminUnlocked) {
+          setAdminPanelOpen(true);
+        }
       } else if (!clientConnection || !clientConnection.open) {
-        // iPad専用モードだが未接続の場合、ローカル確認かID入力を促す
         showToast('送信完了！（※大画面に送るには右上の4桁IDを接続してください）');
       }
 
-      // キャンバスをクリアして次の絵を描けるようにする
       padCtx.clearRect(0, 0, padCanvas.width, padCanvas.height);
       padState.history = [];
       document.getElementById('creatureNameInput').value = '';
@@ -1877,7 +1962,6 @@
         document.getElementById('padConnectionStatus').textContent = '1画面モード（この水槽へ直接泳ぎます）';
       }
 
-      // レイアウト確定後にキャンバスサイズを同期
       requestAnimationFrame(() => {
         resizePadCanvases();
       });
@@ -1943,7 +2027,7 @@
       showToast('水槽を初期状態にリセットしました');
     });
 
-    // iPad連携カードの折りたたみ（初期は折りたたんでコンパクト表示）
+    // iPad連携カードの折りたたみ
     let syncCardOpen = false;
     function setSyncCardOpen(open) {
       syncCardOpen = open;
@@ -1952,6 +2036,7 @@
       if (syncCardOpen) {
         body.classList.remove('hidden');
         chev.textContent = '▼';
+        setAdminPanelOpen(false);
       } else {
         body.classList.add('hidden');
         chev.textContent = '▲';
@@ -1962,6 +2047,97 @@
     });
     document.getElementById('btnCloseSyncBody').addEventListener('click', () => {
       setSyncCardOpen(false);
+    });
+
+    // 管理者承認パネルの開閉・パスワード認証（0920）・自動許可トグル
+    let adminPanelOpen = false;
+    function setAdminPanelOpen(open) {
+      adminPanelOpen = open;
+      const body = document.getElementById('adminPanelBody');
+      if (adminPanelOpen) {
+        body.classList.remove('hidden');
+        setSyncCardOpen(false);
+      } else {
+        body.classList.add('hidden');
+      }
+    }
+
+    function openAdminAuthModal() {
+      const modal = document.getElementById('adminAuthModal');
+      const input = document.getElementById('adminPasswordInput');
+      const err = document.getElementById('adminAuthError');
+      input.value = '';
+      err.classList.add('hidden');
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+      setTimeout(() => input.focus(), 50);
+    }
+
+    function closeAdminAuthModal() {
+      const modal = document.getElementById('adminAuthModal');
+      modal.classList.add('hidden');
+      modal.classList.remove('flex');
+    }
+
+    function verifyAdminPassword() {
+      const input = document.getElementById('adminPasswordInput');
+      const err = document.getElementById('adminAuthError');
+      if (input.value.trim() === ADMIN_PASSWORD) {
+        appState.adminUnlocked = true;
+        document.getElementById('adminLockIcon').textContent = '🛡️';
+        closeAdminAuthModal();
+        setAdminPanelOpen(true);
+        showToast('管理者画面のロックを解除しました');
+      } else {
+        err.classList.remove('hidden');
+        input.value = '';
+        input.focus();
+      }
+    }
+
+    document.getElementById('btnToggleAdminPanel').addEventListener('click', () => {
+      if (!appState.adminUnlocked) {
+        openAdminAuthModal();
+      } else {
+        setAdminPanelOpen(!adminPanelOpen);
+      }
+    });
+
+    document.getElementById('btnCloseAdminBody').addEventListener('click', () => {
+      setAdminPanelOpen(false);
+    });
+
+    document.getElementById('btnLockAdmin').addEventListener('click', () => {
+      appState.adminUnlocked = false;
+      document.getElementById('adminLockIcon').textContent = '🔒';
+      setAdminPanelOpen(false);
+      showToast('管理者画面をロックしました');
+    });
+
+    document.getElementById('btnCancelAdminAuth').addEventListener('click', closeAdminAuthModal);
+    document.getElementById('btnSubmitAdminAuth').addEventListener('click', verifyAdminPassword);
+    document.getElementById('adminPasswordInput').addEventListener('keydown', (e) => {
+      if (e.key === 'Enter') verifyAdminPassword();
+    });
+
+    document.getElementById('autoApproveToggle').addEventListener('change', (e) => {
+      appState.autoApprove = e.target.checked;
+      const hintEl = document.getElementById('autoApproveHint');
+      if (appState.autoApprove) {
+        hintEl.textContent = '現在ON：投稿された絵はすぐ自動で海へ泳ぎます';
+        hintEl.className = 'text-[10px] text-emerald-300 font-bold';
+        if (appState.pendingSubmissions.length > 0) {
+          const queued = [...appState.pendingSubmissions];
+          appState.pendingSubmissions = [];
+          renderPendingQueue();
+          queued.forEach(item => approveAndReleaseCreature(item));
+        }
+        showToast('「常に自動許可」をONにしました');
+      } else {
+        hintEl.textContent = '現在OFF：管理者が許可した絵だけ泳ぎます';
+        hintEl.className = 'text-[10px] text-amber-300/90';
+        showToast('「常に自動許可」をOFFにしました（管理者承認制）');
+      }
     });
 
     // 右上パネル＆周辺UIの完全非表示／再表示切り替え
@@ -2074,7 +2250,6 @@
       createSampleCreatures();
       requestAnimationFrame(renderAquariumLoop);
 
-      // URLに ?room=XXXX が付いている場合は自動でiPadお絵かき専用モードとして起動＆接続
       const params = new URLSearchParams(window.location.search);
       const roomParam = params.get('room');
       if (roomParam && roomParam.trim().length === 4) {
