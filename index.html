@@ -168,10 +168,10 @@
         <label class="flex items-center justify-between gap-2 bg-slate-950/70 border border-white/10 px-3 py-2 rounded-xl cursor-pointer">
           <div>
             <span class="text-xs font-bold text-white block">常に自動許可する</span>
-            <span id="autoApproveHint" class="text-[10px] text-amber-300/90">現在OFF：管理者が許可した絵だけ泳ぎます</span>
+            <span id="autoApproveHint" class="text-[10px] text-emerald-300 font-bold">現在ON：投稿された絵はすぐ自動で海へ泳ぎます</span>
           </div>
           <div class="relative inline-flex items-center shrink-0">
-            <input type="checkbox" id="autoApproveToggle" class="sr-only peer" />
+            <input type="checkbox" id="autoApproveToggle" checked class="sr-only peer" />
             <div class="w-10 h-5 bg-slate-700 rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:rounded-full after:h-4 after:w-4 after:transition-all peer-checked:bg-emerald-500"></div>
           </div>
         </label>
@@ -462,7 +462,7 @@
     /**
      * お絵かき多北リウム (Interactive Digital Aquarium)
      * - Apple Pencil / タッチ筆圧対応お絵かきキャンバス
-     * - 管理者承認フロー（パスワード: 0920 / 自動許可ON・OFF切り替え）
+     * - 管理者承認フロー（パスワード: 0920 / 自動許可ON・OFF切り替え、初期状態ON）
      * - 初期メンバー4匹（クマノミくん・ぷかぷかクラゲ・アオウミガメ・ぶつみん）
      * - PeerJS (WebRTC) + BroadcastChannel による iPad ⇔ 大画面リアルタイム連携
      */
@@ -536,7 +536,7 @@
       deepSeaMode: false,
       camInteractEnabled: false,
       adminUnlocked: false,
-      autoApprove: false, // false: 管理者画面で許可してから泳ぐ / true: 常に自動許可
+      autoApprove: true, // true: 常に自動許可（初期状態） / false: 管理者画面で許可してから泳ぐ
       pendingSubmissions: [], // 承認待ち投稿キュー
       creatures: [],
       foods: [],
@@ -1924,7 +1924,7 @@
       if (clientConnection && clientConnection.open) {
         clientConnection.send({ type: 'NEW_CREATURE', payload });
         SoundFX.playBubbleSplash();
-        showToast('送信しました！管理者の許可後に海へ泳ぎ出します🌊');
+        showToast('海へ泳がせました！🌊');
       }
 
       if (bc) {
