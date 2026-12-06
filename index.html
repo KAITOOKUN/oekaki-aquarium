@@ -1028,6 +1028,10 @@
           dataURL,
           w: drawW,
           h: drawH,
+          baseW: drawW,
+          baseH: drawH,
+          eatCount: 0,
+          growPop: 0,
           swimType,
           name,
           x: startX,
@@ -1440,6 +1444,7 @@
       for (const c of appState.creatures) {
         c.phase += c.swimType === 'jelly' ? 0.065 : c.swimType === 'glide' ? 0.045 : 0.095;
         if (c.splashTimer > 0) c.splashTimer--;
+        if (c.growPop > 0) c.growPop = Math.max(0, c.growPop - 0.06);
 
         let targetPoint = null;
         let nearestFood = null;
@@ -1454,10 +1459,31 @@
 
         if (nearestFood) {
           targetPoint = { x: nearestFood.x, y: nearestFood.y };
-          if (minFoodDist < 36) {
+          if (minFoodDist < Math.max(36, c.w * 0.35)) {
             nearestFood.eaten = true;
             c.splashTimer = 35;
+
+            // エサを食べるたびに1%ずつ大きくなる（最大2.2倍まで）
+            const maxScale = 2.2;
+            const currentScale = c.w / c.baseW;
+            if (currentScale < maxScale) {
+              c.eatCount += 1;
+              const nextScale = Math.min(maxScale, currentScale * 1.01);
+              c.w = c.baseW * nextScale;
+              c.h = c.baseH * nextScale;
+              c.growPop = 1.0;
+            }
+
             appState.ripples.push({ x: c.x, y: c.y, r: 8, alpha: 0.7 });
+            for (let i = 0; i < 6; i++) {
+              appState.bubbles.push({
+                x: c.x + (Math.random() - 0.5) * (c.w * 0.5),
+                y: c.y + (Math.random() - 0.5) * (c.h * 0.4),
+                r: 2 + Math.random() * 3.5,
+                speed: 1.2 + Math.random() * 1.5,
+                wobble: Math.random() * Math.PI * 2
+              });
+            }
           }
         } else if (appState.handAttractor && appState.handAttractor.active) {
           const hd = Math.hypot(appState.handAttractor.x - c.x, appState.handAttractor.y - c.y);
@@ -1530,7 +1556,8 @@
         }
 
         const tilt = Math.max(-0.28, Math.min(0.28, c.vy * 0.08)) * c.dir;
-        aqCtx.scale(c.flipScale, 1);
+        const popScale = 1 + Math.sin(c.growPop * Math.PI) * 0.16;
+        aqCtx.scale(c.flipScale * popScale, popScale);
         aqCtx.rotate(tilt);
 
         if (c.swimType === 'jelly') {
@@ -1652,8 +1679,9 @@
       updateAndDrawCreatures(t);
 
       for (const f of appState.foods) {
+        f.vx *= 0.96; // 横方向の広がり初速を徐々に減衰
+        f.x += f.vx + Math.sin(t * 3.5 + f.wobble) * 0.65;
         f.y += f.vy;
-        f.x += Math.sin(t * 4 + f.wobble) * 0.4;
         aqCtx.save();
         aqCtx.fillStyle = '#fde047';
         aqCtx.shadowBlur = 10;
@@ -1744,11 +1772,14 @@
 
       SoundFX.playFeedDrop();
       appState.ripples.push({ x, y, r: 6, alpha: 0.85 });
-      for (let i = 0; i < 4; i++) {
+      for (let i = 0; i < 3; i++) {
+        const angle = (Math.PI * 2 * i) / 3 + (Math.random() - 0.5) * 0.6;
+        const spreadDist = 18 + Math.random() * 65;
         appState.foods.push({
-          x: x + (Math.random() - 0.5) * 32,
-          y: y + (Math.random() - 0.5) * 14,
-          vy: 0.75 + Math.random() * 0.55,
+          x: x + Math.cos(angle) * spreadDist,
+          y: y + Math.sin(angle) * (spreadDist * 0.45),
+          vx: Math.cos(angle) * (1.2 + Math.random() * 1.4),
+          vy: 0.65 + Math.random() * 0.55,
           wobble: Math.random() * Math.PI * 2,
           eaten: false
         });
