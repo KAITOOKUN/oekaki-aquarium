@@ -74,6 +74,14 @@
     <!-- 水槽メインキャンバス -->
     <canvas id="aquariumCanvas" class="block w-full h-full cursor-pointer"></canvas>
 
+    <!-- タップ削除モード中の上部バナー -->
+    <div id="deleteModeBanner" class="hidden fixed top-16 left-1/2 -translate-x-1/2 z-30 flex items-center gap-2.5 bg-rose-600/95 text-white px-4 py-2 rounded-full shadow-2xl border border-rose-300/60 text-xs sm:text-sm font-black backdrop-blur-md">
+      <span>🎯 消したい魚をタップしてください</span>
+      <button id="btnExitDeleteMode" class="bg-slate-950/60 hover:bg-slate-950 text-white px-2.5 py-0.5 rounded-full text-[11px] font-bold transition">
+        終了
+      </button>
+    </div>
+
     <!-- 左上：タイトル＆環境コントロール -->
     <div class="fixed top-3 left-3 sm:top-4 sm:left-4 z-20 flex flex-wrap items-center gap-2 pointer-events-none">
       <div class="flex items-center gap-2.5 bg-slate-900/65 backdrop-blur-md border border-cyan-300/20 px-3.5 py-2 rounded-2xl shadow-xl pointer-events-auto">
@@ -105,8 +113,8 @@
     <!-- 右上：管理者・iPad連携ルーム番号 & QRコードカード -->
     <div id="syncCard" class="fixed top-3 right-3 sm:top-4 sm:right-4 z-20 flex flex-col items-end gap-1.5">
       <div class="flex flex-wrap items-center justify-end gap-1.5">
-        <!-- 管理者：承認待ちキューボタン -->
-        <button id="btnToggleAdminPanel" class="relative flex items-center gap-1.5 bg-amber-500/25 hover:bg-amber-500/35 backdrop-blur-md border border-amber-300/40 px-3 py-1.5 rounded-xl text-xs font-bold text-amber-100 shadow-lg transition active:scale-95" title="投稿された絵の許可・却下を管理します（パスワード: 0920）">
+        <!-- 管理者：承認待ちキュー＆個別削除ボタン -->
+        <button id="btnToggleAdminPanel" class="relative flex items-center gap-1.5 bg-amber-500/25 hover:bg-amber-500/35 backdrop-blur-md border border-amber-300/40 px-3 py-1.5 rounded-xl text-xs font-bold text-amber-100 shadow-lg transition active:scale-95" title="投稿された絵の許可・削除を管理します（パスワード: 0920）">
           <span id="adminLockIcon">🔒</span>
           <span>管理者</span>
           <span id="pendingBadge" class="hidden bg-rose-500 text-white text-[10px] font-black px-1.5 py-0.5 rounded-full animate-bounce">0</span>
@@ -151,8 +159,8 @@
         </button>
       </div>
 
-      <!-- 展開される管理者承認パネル（初期は折りたたみ） -->
-      <div id="adminPanelBody" class="hidden w-72 sm:w-80 bg-slate-900/90 backdrop-blur-xl border border-amber-400/35 rounded-2xl p-3.5 shadow-2xl space-y-3 text-left transition-all">
+      <!-- 展開される管理者パネル（初期は折りたたみ） -->
+      <div id="adminPanelBody" class="hidden w-72 sm:w-80 max-h-[80vh] overflow-y-auto bg-slate-900/95 backdrop-blur-xl border border-amber-400/35 rounded-2xl p-3.5 shadow-2xl space-y-3 text-left transition-all">
         <div class="flex items-center justify-between border-b border-white/10 pb-2">
           <p class="text-xs font-black text-amber-200 flex items-center gap-1.5">
             <span>🛡️</span>
@@ -176,16 +184,47 @@
           </div>
         </label>
 
+        <!-- リセットボタンの表示切替トグル -->
+        <label class="flex items-center justify-between gap-2 bg-slate-950/70 border border-white/10 px-3 py-2 rounded-xl cursor-pointer">
+          <div>
+            <span class="text-xs font-bold text-white block">リセットボタンを表示</span>
+            <span id="resetBtnHint" class="text-[10px] text-cyan-300">現在表示中：誤操作防止のため非表示にできます</span>
+          </div>
+          <div class="relative inline-flex items-center shrink-0">
+            <input type="checkbox" id="showResetBtnToggle" checked class="sr-only peer" />
+            <div class="w-10 h-5 bg-slate-700 rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:rounded-full after:h-4 after:w-4 after:transition-all peer-checked:bg-cyan-500"></div>
+          </div>
+        </label>
+
         <!-- 承認待ちキュー一覧 -->
         <div class="space-y-1.5">
           <div class="flex items-center justify-between text-[11px] font-bold text-slate-300">
             <span>承認待ちの投稿</span>
             <span id="pendingCountText" class="text-amber-300">0件</span>
           </div>
-          <div id="pendingQueueList" class="max-h-60 overflow-y-auto space-y-2 pr-0.5">
-            <p class="text-[11px] text-slate-400 text-center py-4 bg-slate-950/40 rounded-xl border border-white/5">
+          <div id="pendingQueueList" class="max-h-40 overflow-y-auto space-y-2 pr-0.5">
+            <p class="text-[11px] text-slate-400 text-center py-3 bg-slate-950/40 rounded-xl border border-white/5">
               現在、承認待ちの絵はありません
             </p>
+          </div>
+        </div>
+
+        <!-- 泳いでいる魚を1匹ずつ消すセクション -->
+        <div class="space-y-2 pt-2 border-t border-white/10">
+          <div class="flex items-center justify-between text-[11px] font-bold text-slate-300">
+            <span>泳いでいる魚（1匹ずつ削除）</span>
+            <span id="activeFishCountText" class="text-cyan-300">4匹</span>
+          </div>
+
+          <!-- 水槽画面を直接タップして1匹消すモードボタン -->
+          <button id="btnToggleTapDelete" class="w-full py-2 px-3 rounded-xl bg-rose-500/20 hover:bg-rose-500/30 border border-rose-400/40 text-rose-100 text-xs font-bold transition flex items-center justify-center gap-1.5 active:scale-95">
+            <span>🎯</span>
+            <span id="tapDeleteLabel">水槽をタップして1匹消す: OFF</span>
+          </button>
+
+          <!-- 魚リスト（個別削除ボタン付き） -->
+          <div id="activeFishList" class="max-h-48 overflow-y-auto space-y-1.5 pr-0.5">
+            <!-- JSで動的生成 -->
           </div>
         </div>
       </div>
@@ -462,7 +501,7 @@
     /**
      * お絵かき多北リウム (Interactive Digital Aquarium)
      * - Apple Pencil / タッチ筆圧対応お絵かきキャンバス
-     * - 管理者承認フロー（パスワード: 0920 / 自動許可ON・OFF切り替え、初期状態ON）
+     * - 管理者承認フロー＆1匹ずつ個別削除＆リセットボタン非表示切替（パスワード: 0920）
      * - 初期メンバー4匹（クマノミくん・ぷかぷかクラゲ・アオウミガメ・ぶつみん）
      * - PeerJS (WebRTC) + BroadcastChannel による iPad ⇔ 大画面リアルタイム連携
      */
@@ -537,6 +576,8 @@
       camInteractEnabled: false,
       adminUnlocked: false,
       autoApprove: true, // true: 常に自動許可（初期状態） / false: 管理者画面で許可してから泳ぐ
+      showResetBtn: true, // true: リセットボタンを表示 / false: 非表示
+      tapDeleteMode: false, // true: 水槽をタップして1匹ずつ消すモード
       pendingSubmissions: [], // 承認待ち投稿キュー
       creatures: [],
       foods: [],
@@ -586,7 +627,6 @@
       return code;
     }
 
-    // 水槽側（ホスト）としてPeerJSを初期化しQRコードを生成
     function initAquariumHost() {
       if (!appState.roomCode) {
         appState.roomCode = generateRoomCode();
@@ -670,7 +710,6 @@
       }
     }
 
-    // iPad側（クライアント）として大画面水槽に接続
     function connectToAquariumRoom(targetCode) {
       const cleanCode = (targetCode || '').trim().toUpperCase();
       if (cleanCode.length !== 4) {
@@ -714,7 +753,6 @@
       }
     }
 
-    // 送信された生きものデータを受信して処理（自動許可ONなら即泳がせ、OFFなら管理者キューへ）
     function receiveCreatureData(payload) {
       if (!payload || !payload.imageData) return;
 
@@ -736,7 +774,6 @@
       }
     }
 
-    // 許可された生きものを実際に水槽へ放つ
     function approveAndReleaseCreature(payload) {
       spawnCreatureFromDataURL(
         payload.imageData,
@@ -749,7 +786,106 @@
       showToast(`${label}が海へ飛び込みました！`);
     }
 
-    // 管理者画面の承認待ちリストUIを更新
+    // =========================================================
+    // 4. 管理者キュー & 泳いでいる魚の1匹ずつ削除機能
+    // =========================================================
+    function removeCreatureById(creatureId) {
+      const target = appState.creatures.find(c => c.id === creatureId);
+      if (!target) return;
+
+      appState.ripples.push({ x: target.x, y: target.y, r: 10, alpha: 0.9 });
+      for (let i = 0; i < 12; i++) {
+        appState.bubbles.push({
+          x: target.x + (Math.random() - 0.5) * 40,
+          y: target.y + (Math.random() - 0.5) * 30,
+          r: 2.5 + Math.random() * 4.5,
+          speed: 1.4 + Math.random() * 1.8,
+          wobble: Math.random() * Math.PI * 2
+        });
+      }
+
+      appState.creatures = appState.creatures.filter(c => c.id !== creatureId);
+      updateFishCountLabel();
+      SoundFX.playFeedDrop();
+      const label = target.name ? `「${target.name}」` : '選択した魚';
+      showToast(`🗑️ ${label}を1匹消しました`);
+    }
+
+    function setTapDeleteMode(enabled) {
+      appState.tapDeleteMode = enabled;
+      const banner = document.getElementById('deleteModeBanner');
+      const label = document.getElementById('tapDeleteLabel');
+      const btn = document.getElementById('btnToggleTapDelete');
+
+      if (enabled) {
+        banner.classList.remove('hidden');
+        label.textContent = '水槽をタップして1匹消す: ON';
+        btn.classList.remove('bg-rose-500/20', 'text-rose-100');
+        btn.classList.add('bg-rose-600', 'text-white');
+        aqCanvas.style.cursor = 'crosshair';
+        showToast('消したい魚を水槽上で直接タップしてください');
+      } else {
+        banner.classList.add('hidden');
+        label.textContent = '水槽をタップして1匹消す: OFF';
+        btn.classList.remove('bg-rose-600', 'text-white');
+        btn.classList.add('bg-rose-500/20', 'text-rose-100');
+        aqCanvas.style.cursor = 'pointer';
+      }
+    }
+
+    function renderActiveFishList() {
+      const listEl = document.getElementById('activeFishList');
+      const countEl = document.getElementById('activeFishCountText');
+      if (!listEl || !countEl) return;
+
+      countEl.textContent = `${appState.creatures.length}匹`;
+
+      if (appState.creatures.length === 0) {
+        listEl.innerHTML = `
+          <p class="text-[11px] text-slate-400 text-center py-3 bg-slate-950/40 rounded-xl border border-white/5">
+            今泳いでいる魚はいません
+          </p>
+        `;
+        return;
+      }
+
+      listEl.innerHTML = '';
+      // 新しく泳ぎ出した魚が上に来るよう逆順で表示
+      const reversed = [...appState.creatures].reverse();
+      reversed.forEach((c) => {
+        const row = document.createElement('div');
+        row.className = 'flex items-center justify-between gap-2 bg-slate-950/75 border border-white/10 p-1.5 rounded-xl';
+
+        const left = document.createElement('div');
+        left.className = 'flex items-center gap-2 min-w-0';
+
+        const thumb = document.createElement('div');
+        thumb.className = 'w-10 h-10 rounded-lg bg-sky-900/60 border border-cyan-300/20 flex items-center justify-center overflow-hidden shrink-0 p-0.5';
+        const img = document.createElement('img');
+        img.src = c.dataURL || c.img.src;
+        img.className = 'max-w-full max-h-full object-contain';
+        thumb.appendChild(img);
+
+        const nameEl = document.createElement('p');
+        nameEl.className = 'text-xs font-bold text-white truncate';
+        nameEl.textContent = c.name || 'なまえなし';
+
+        left.appendChild(thumb);
+        left.appendChild(nameEl);
+
+        const delBtn = document.createElement('button');
+        delBtn.className = 'px-2.5 py-1 rounded-lg bg-rose-500/25 hover:bg-rose-500 text-rose-100 hover:text-white text-[11px] font-bold transition shrink-0 active:scale-95';
+        delBtn.textContent = '🗑️ 消す';
+        delBtn.onclick = () => {
+          removeCreatureById(c.id);
+        };
+
+        row.appendChild(left);
+        row.appendChild(delBtn);
+        listEl.appendChild(row);
+      });
+    }
+
     function renderPendingQueue() {
       const listEl = document.getElementById('pendingQueueList');
       const badgeEl = document.getElementById('pendingBadge');
@@ -766,7 +902,7 @@
 
       if (count === 0) {
         listEl.innerHTML = `
-          <p class="text-[11px] text-slate-400 text-center py-4 bg-slate-950/40 rounded-xl border border-white/5">
+          <p class="text-[11px] text-slate-400 text-center py-3 bg-slate-950/40 rounded-xl border border-white/5">
             現在、承認待ちの絵はありません
           </p>
         `;
@@ -830,7 +966,7 @@
     }
 
     // =========================================================
-    // 4. 水槽シミュレーション＆アニメーションエンジン
+    // 5. 水槽シミュレーション＆アニメーションエンジン
     // =========================================================
     const aqCanvas = document.getElementById('aquariumCanvas');
     const aqCtx = aqCanvas.getContext('2d');
@@ -889,6 +1025,7 @@
         const creature = {
           id: Date.now() + Math.random(),
           img,
+          dataURL,
           w: drawW,
           h: drawH,
           swimType,
@@ -926,6 +1063,7 @@
 
     function updateFishCountLabel() {
       document.getElementById('fishCountLabel').textContent = `泳いでいる生きもの: ${appState.creatures.length}匹`;
+      renderActiveFishList();
     }
 
     function createSampleCreatures() {
@@ -1374,6 +1512,18 @@
         aqCtx.save();
         aqCtx.translate(c.x, c.y);
 
+        // タップ削除モード中は赤いターゲットリングを表示
+        if (appState.tapDeleteMode) {
+          aqCtx.save();
+          aqCtx.strokeStyle = 'rgba(244, 63, 94, 0.85)';
+          aqCtx.lineWidth = 2.5;
+          aqCtx.setLineDash([6, 4]);
+          aqCtx.beginPath();
+          aqCtx.arc(0, 0, Math.max(c.w, c.h) * 0.52, 0, Math.PI * 2);
+          aqCtx.stroke();
+          aqCtx.restore();
+        }
+
         if (appState.deepSeaMode || c.splashTimer > 0) {
           aqCtx.shadowBlur = c.splashTimer > 0 ? 28 : 18;
           aqCtx.shadowColor = c.splashTimer > 0 ? '#38bdf8' : '#22d3ee';
@@ -1570,6 +1720,28 @@
       const rect = aqCanvas.getBoundingClientRect();
       const x = e.clientX - rect.left;
       const y = e.clientY - rect.top;
+
+      // タップ削除モード中なら、タップされた位置の魚を1匹消す
+      if (appState.tapDeleteMode) {
+        let hitCreature = null;
+        let minHitDist = Infinity;
+        for (let i = appState.creatures.length - 1; i >= 0; i--) {
+          const c = appState.creatures[i];
+          const hitRadius = Math.max(45, Math.max(c.w, c.h) * 0.55);
+          const dist = Math.hypot(x - c.x, y - c.y);
+          if (dist <= hitRadius && dist < minHitDist) {
+            minHitDist = dist;
+            hitCreature = c;
+          }
+        }
+        if (hitCreature) {
+          removeCreatureById(hitCreature.id);
+        } else {
+          showToast('魚の上をタップすると1匹消せます');
+        }
+        return;
+      }
+
       SoundFX.playFeedDrop();
       appState.ripples.push({ x, y, r: 6, alpha: 0.85 });
       for (let i = 0; i < 4; i++) {
@@ -1584,7 +1756,7 @@
     });
 
     // =========================================================
-    // 5. ウェブカメラ手かざしインタラクション（水槽オプション）
+    // 6. ウェブカメラ手かざしインタラクション（水槽オプション）
     // =========================================================
     const camVideo = document.getElementById('webcamVideo');
     const motionCanvas = document.createElement('canvas');
@@ -1658,7 +1830,7 @@
     }
 
     // =========================================================
-    // 6. iPadお絵かきスタジオ (Apple Pencil 筆圧・下絵・自動トリミング)
+    // 7. iPadお絵かきスタジオ (Apple Pencil 筆圧・下絵・自動トリミング)
     // =========================================================
     const padCanvas = document.getElementById('drawPadCanvas');
     const padCtx = padCanvas.getContext('2d');
@@ -1947,9 +2119,12 @@
     }
 
     // =========================================================
-    // 7. 画面切り替え＆UIイベントバインディング
+    // 8. 画面切り替え＆UIイベントバインディング
     // =========================================================
     function openDrawingStudio(isPadOnly = false) {
+      if (appState.tapDeleteMode) {
+        setTapDeleteMode(false);
+      }
       const studio = document.getElementById('drawingStudio');
       studio.classList.remove('hidden');
       studio.classList.add('flex');
@@ -2049,12 +2224,13 @@
       setSyncCardOpen(false);
     });
 
-    // 管理者承認パネルの開閉・パスワード認証（0920）・自動許可トグル
+    // 管理者承認パネルの開閉・パスワード認証（0920）・自動許可トグル・1匹ずつ削除
     let adminPanelOpen = false;
     function setAdminPanelOpen(open) {
       adminPanelOpen = open;
       const body = document.getElementById('adminPanelBody');
       if (adminPanelOpen) {
+        renderActiveFishList();
         body.classList.remove('hidden');
         setSyncCardOpen(false);
       } else {
@@ -2109,9 +2285,18 @@
 
     document.getElementById('btnLockAdmin').addEventListener('click', () => {
       appState.adminUnlocked = false;
+      setTapDeleteMode(false);
       document.getElementById('adminLockIcon').textContent = '🔒';
       setAdminPanelOpen(false);
       showToast('管理者画面をロックしました');
+    });
+
+    document.getElementById('btnToggleTapDelete').addEventListener('click', () => {
+      setTapDeleteMode(!appState.tapDeleteMode);
+    });
+
+    document.getElementById('btnExitDeleteMode').addEventListener('click', () => {
+      setTapDeleteMode(false);
     });
 
     document.getElementById('btnCancelAdminAuth').addEventListener('click', closeAdminAuthModal);
@@ -2137,6 +2322,24 @@
         hintEl.textContent = '現在OFF：管理者が許可した絵だけ泳ぎます';
         hintEl.className = 'text-[10px] text-amber-300/90';
         showToast('「常に自動許可」をOFFにしました（管理者承認制）');
+      }
+    });
+
+    // リセットボタンの表示・非表示切替（管理者設定）
+    document.getElementById('showResetBtnToggle').addEventListener('change', (e) => {
+      appState.showResetBtn = e.target.checked;
+      const resetBtn = document.getElementById('btnResetFish');
+      const hintEl = document.getElementById('resetBtnHint');
+      if (appState.showResetBtn) {
+        resetBtn.classList.remove('hidden');
+        hintEl.textContent = '現在表示中：誤操作防止のため非表示にできます';
+        hintEl.className = 'text-[10px] text-cyan-300';
+        showToast('「リセット」ボタンを表示しました');
+      } else {
+        resetBtn.classList.add('hidden');
+        hintEl.textContent = '現在非表示：画面右上のリセットボタンを隠しています';
+        hintEl.className = 'text-[10px] text-slate-400';
+        showToast('「リセット」ボタンを非表示にしました');
       }
     });
 
@@ -2242,7 +2445,7 @@
     document.getElementById('btnSendToOcean').addEventListener('click', sendDrawingToOcean);
 
     // =========================================================
-    // 8. 初期化＆URLパラメータ（QRコード経由アクセス）自動判定
+    // 9. 初期化＆URLパラメータ（QRコード経由アクセス）自動判定
     // =========================================================
     window.onload = function () {
       resizeAquariumCanvas();
