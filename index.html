@@ -114,15 +114,10 @@
     <div id="syncCard" class="fixed top-3 right-3 sm:top-4 sm:right-4 z-20 flex flex-col items-end gap-1.5">
       <div class="flex flex-wrap items-center justify-end gap-1.5">
         <!-- 管理者：承認待ちキュー＆個別削除ボタン -->
-        <button id="btnToggleAdminPanel" class="relative flex items-center gap-1.5 bg-amber-500/25 hover:bg-amber-500/35 backdrop-blur-md border border-amber-300/40 px-3 py-1.5 rounded-xl text-xs font-bold text-amber-100 shadow-lg transition active:scale-95" title="投稿された絵の許可・削除を管理します（パスワード: 0920）">
+        <button id="btnToggleAdminPanel" class="relative flex items-center gap-1.5 bg-amber-500/25 hover:bg-amber-500/35 backdrop-blur-md border border-amber-300/40 px-3 py-1.5 rounded-xl text-xs font-bold text-amber-100 shadow-lg transition active:scale-95" title="投稿された絵の許可・削除・リセットを管理します（パスワード: 0920）">
           <span id="adminLockIcon">🔒</span>
           <span>管理者</span>
           <span id="pendingBadge" class="hidden bg-rose-500 text-white text-[10px] font-black px-1.5 py-0.5 rounded-full animate-bounce">0</span>
-        </button>
-
-        <!-- リセット・クリアメニュー -->
-        <button id="btnResetFish" class="bg-slate-900/65 hover:bg-rose-950/70 backdrop-blur-md border border-white/15 hover:border-rose-400/40 px-2.5 py-1.5 rounded-xl text-xs font-bold text-slate-200 hover:text-rose-200 shadow-lg transition active:scale-95" title="水槽の魚をリセット">
-          🧹 リセット
         </button>
 
         <!-- iPad連携バッジ開閉ボタン -->
@@ -184,17 +179,17 @@
           </div>
         </label>
 
-        <!-- リセットボタンの表示切替トグル -->
-        <label class="flex items-center justify-between gap-2 bg-slate-950/70 border border-white/10 px-3 py-2 rounded-xl cursor-pointer">
-          <div>
-            <span class="text-xs font-bold text-white block">リセットボタンを表示</span>
-            <span id="resetBtnHint" class="text-[10px] text-cyan-300">現在表示中：誤操作防止のため非表示にできます</span>
+        <!-- 水槽リセットボタン（管理者専用・誤操作防止2段階確認付き） -->
+        <div class="bg-slate-950/70 border border-rose-400/25 p-2.5 rounded-xl space-y-1.5">
+          <div class="flex items-center justify-between text-[11px] font-bold text-rose-200">
+            <span>🧹 水槽のリセット（管理者専用）</span>
+            <span class="text-[10px] text-slate-400">初期メンバー4匹に戻す</span>
           </div>
-          <div class="relative inline-flex items-center shrink-0">
-            <input type="checkbox" id="showResetBtnToggle" checked class="sr-only peer" />
-            <div class="w-10 h-5 bg-slate-700 rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:rounded-full after:h-4 after:w-4 after:transition-all peer-checked:bg-cyan-500"></div>
-          </div>
-        </label>
+          <button id="btnAdminResetFish" type="button" class="w-full py-2 px-3 rounded-lg bg-rose-500/25 hover:bg-rose-500/40 border border-rose-400/45 text-rose-100 text-xs font-black transition flex items-center justify-center gap-1.5 active:scale-95">
+            <span>🧹</span>
+            <span id="adminResetBtnLabel">水槽を初期状態にリセットする</span>
+          </button>
+        </div>
 
         <!-- 承認待ちキュー一覧 -->
         <div class="space-y-1.5">
@@ -573,6 +568,18 @@
           </div>
         </label>
 
+        <!-- 水槽リセットボタン（iPad管理者専用・誤操作防止2段階確認付き） -->
+        <div class="bg-slate-950/75 border border-rose-400/25 p-3 rounded-2xl space-y-1.5">
+          <div class="flex items-center justify-between text-[11px] font-bold text-rose-200">
+            <span>🧹 水槽のリセット（管理者専用）</span>
+            <span class="text-[10px] text-slate-400">初期メンバー4匹に戻す</span>
+          </div>
+          <button id="btnPadAdminResetFish" type="button" class="w-full py-2.5 px-3 rounded-xl bg-rose-500/25 hover:bg-rose-500/40 border border-rose-400/45 text-rose-100 text-xs font-black transition flex items-center justify-center gap-1.5 active:scale-95">
+            <span>🧹</span>
+            <span id="padAdminResetBtnLabel">水槽を初期状態にリセットする</span>
+          </button>
+        </div>
+
         <!-- 承認待ちキュー一覧 -->
         <div class="space-y-1.5">
           <div class="flex items-center justify-between text-[11px] font-bold text-slate-300">
@@ -597,14 +604,6 @@
               大画面と接続すると泳いでいる魚が表示されます
             </p>
           </div>
-        </div>
-
-        <!-- 大画面水槽のリセット実行 -->
-        <div class="pt-2 border-t border-white/10">
-          <button id="btnPadRemoteReset" type="button" class="w-full py-2.5 px-4 rounded-2xl bg-rose-500/25 hover:bg-rose-500/40 border border-rose-400/50 text-rose-100 text-xs font-black transition flex items-center justify-center gap-1.5 active:scale-95">
-            <span>🧹</span>
-            <span>大画面の水槽を初期状態にリセットする</span>
-          </button>
         </div>
       </div>
     </div>
@@ -696,16 +695,16 @@
     const appState = {
       mode: 'aquarium',
       roomCode: '',
+      connectedRoomCode: '',
       deepSeaMode: false,
       camInteractEnabled: false,
       adminUnlocked: false,
       pendingAdminAction: 'aquarium_panel',
       autoApprove: true,
-      showResetBtn: true,
       tapDeleteMode: false,
       pendingSubmissions: [],
-      mySentCreatures: [],
       remoteFishList: [],
+      mySentCreatures: [],
       creatures: [],
       foods: [],
       bubbles: [],
@@ -714,7 +713,6 @@
       handAttractor: null
     };
 
-    // トースト表示
     let toastTimeout = null;
     function showToast(msg) {
       const el = document.getElementById('toast');
@@ -735,6 +733,8 @@
     let peer = null;
     let hostConnections = [];
     let clientConnection = null;
+    let reconnectTimer = null;
+    let keepAliveTimer = null;
     const bc = ('BroadcastChannel' in window) ? new BroadcastChannel('oekaki_takita_sync') : null;
 
     function broadcastToPeers(message, targetConn = null) {
@@ -753,17 +753,48 @@
       }
     }
 
+    function applyAutoApproveState(enabled, releaseQueue = true) {
+      appState.autoApprove = Boolean(enabled);
+      const toggleEl = document.getElementById('autoApproveToggle');
+      const padToggleEl = document.getElementById('padAutoApproveToggle');
+      if (toggleEl) toggleEl.checked = appState.autoApprove;
+      if (padToggleEl) padToggleEl.checked = appState.autoApprove;
+
+      const hintEl = document.getElementById('autoApproveHint');
+      const padHintEl = document.getElementById('padAutoApproveHint');
+      const msg = appState.autoApprove
+        ? '現在ON：投稿された絵はすぐ自動で海へ泳ぎます'
+        : '現在OFF：管理者が許可した絵だけ泳ぎます';
+      const cls = appState.autoApprove
+        ? 'text-[10px] text-emerald-300 font-bold'
+        : 'text-[10px] text-amber-300/90';
+
+      if (hintEl) {
+        hintEl.textContent = msg;
+        hintEl.className = cls;
+      }
+      if (padHintEl) {
+        padHintEl.textContent = msg;
+        padHintEl.className = cls;
+      }
+
+      if (appState.autoApprove && releaseQueue && appState.pendingSubmissions.length > 0) {
+        const queued = [...appState.pendingSubmissions];
+        appState.pendingSubmissions = [];
+        renderPendingQueue();
+        queued.forEach(item => approveAndReleaseCreature(item));
+      }
+    }
+
     function syncAdminStateToPeers(targetConn = null) {
-      if (appState.mode !== 'aquarium') return;
       const activeCreatures = appState.creatures.map(c => ({
         id: c.id,
         name: c.name || '',
         swimType: c.swimType || 'fish',
-        imageData: c.dataURL || (c.img && c.img.src) || ''
+        imageData: c.dataURL || (c.img ? c.img.src : '')
       }));
       broadcastToPeers({
         type: 'ADMIN_STATE_SYNC',
-        showResetBtn: appState.showResetBtn,
         autoApprove: appState.autoApprove,
         pendingSubmissions: appState.pendingSubmissions,
         activeCreatures
@@ -774,10 +805,8 @@
       if (appState.mode !== 'pad' || !Array.isArray(activeCreatures)) return;
 
       const remoteIds = new Set(activeCreatures.map(c => c.id));
-      // 大画面から消えた魚をiPad側の水槽からも削除
       appState.creatures = appState.creatures.filter(c => remoteIds.has(c.id));
 
-      // iPad側の水槽にまだいない魚を追加表示
       const localIds = new Set(appState.creatures.map(c => c.id));
       activeCreatures.forEach(rc => {
         if (!localIds.has(rc.id) && rc.imageData) {
@@ -788,73 +817,14 @@
       document.getElementById('fishCountLabel').textContent = `泳いでいる生きもの: ${activeCreatures.length}匹`;
     }
 
-    function applyResetBtnVisibility(visible) {
-      appState.showResetBtn = Boolean(visible);
-      const toggleEl = document.getElementById('showResetBtnToggle');
-      if (toggleEl) toggleEl.checked = appState.showResetBtn;
-
-      const aqResetBtn = document.getElementById('btnResetFish');
-      const hintEl = document.getElementById('resetBtnHint');
-
-      if (appState.showResetBtn) {
-        aqResetBtn.classList.remove('hidden');
-        if (hintEl) {
-          hintEl.textContent = '現在表示中：誤操作防止のため非表示にできます';
-          hintEl.className = 'text-[10px] text-cyan-300';
-        }
-      } else {
-        aqResetBtn.classList.add('hidden');
-        if (hintEl) {
-          hintEl.textContent = '現在非表示：画面右上のリセットボタンを隠しています';
-          hintEl.className = 'text-[10px] text-slate-400';
-        }
-      }
-    }
-
-    function applyAutoApproveState(enabled, flushQueue = false) {
-      appState.autoApprove = Boolean(enabled);
-      const aqToggle = document.getElementById('autoApproveToggle');
-      const padToggle = document.getElementById('padAutoApproveToggle');
-      const aqHint = document.getElementById('autoApproveHint');
-      const padHint = document.getElementById('padAutoApproveHint');
-
-      if (aqToggle) aqToggle.checked = appState.autoApprove;
-      if (padToggle) padToggle.checked = appState.autoApprove;
-
-      if (appState.autoApprove) {
-        if (aqHint) {
-          aqHint.textContent = '現在ON：投稿された絵はすぐ自動で海へ泳ぎます';
-          aqHint.className = 'text-[10px] text-emerald-300 font-bold';
-        }
-        if (padHint) {
-          padHint.textContent = '現在ON：投稿された絵はすぐ自動で海へ泳ぎます';
-          padHint.className = 'text-[10px] text-emerald-300 font-bold';
-        }
-        if (flushQueue && appState.mode === 'aquarium' && appState.pendingSubmissions.length > 0) {
-          const queued = [...appState.pendingSubmissions];
-          appState.pendingSubmissions = [];
-          renderPendingQueue();
-          queued.forEach(item => approveAndReleaseCreature(item));
-        }
-      } else {
-        if (aqHint) {
-          aqHint.textContent = '現在OFF：管理者が許可した絵だけ泳ぎます';
-          aqHint.className = 'text-[10px] text-amber-300/90';
-        }
-        if (padHint) {
-          padHint.textContent = '現在OFF：管理者が許可した絵だけ泳ぎます';
-          padHint.className = 'text-[10px] text-amber-300/90';
-        }
-      }
-    }
-
     function resetAquariumState(notifyPeers = true) {
       appState.creatures = [];
       appState.foods = [];
       createSampleCreatures();
       showToast('水槽を初期状態にリセットしました');
       if (notifyPeers) {
-        broadcastToPeers({ type: 'RESET_AQUARIUM' });
+        broadcastToPeers({ type: 'AQUARIUM_RESET_DONE' });
+        setTimeout(() => syncAdminStateToPeers(), 200);
       }
     }
 
@@ -868,36 +838,23 @@
           const removed = removeCreatureById(data.creatureId, false, true);
           if (removed) {
             broadcastToPeers({ type: 'CREATURE_REMOVED', creatureId: data.creatureId });
+            syncAdminStateToPeers();
           }
         }
       } else if (data.type === 'CREATURE_REMOVED') {
         removeMySentCreatureById(data.creatureId, false);
         appState.remoteFishList = appState.remoteFishList.filter(f => f.id !== data.creatureId);
         renderPadRemoteAdminModal();
-      } else if (data.type === 'RESET_AQUARIUM') {
-        if (appState.mode === 'aquarium') {
-          resetAquariumState(false);
-          broadcastToPeers({ type: 'AQUARIUM_RESET_DONE' });
-        } else if (appState.mode === 'pad') {
-          appState.mySentCreatures = [];
-          renderMySentFishList();
-        }
       } else if (data.type === 'AQUARIUM_RESET_DONE') {
         appState.mySentCreatures = [];
         renderMySentFishList();
-        if (appState.mode === 'pad') {
-          broadcastToPeers({ type: 'REQUEST_SYNC' });
-        }
+        renderPadRemoteAdminModal();
       } else if (data.type === 'REQUEST_SYNC') {
         if (appState.mode === 'aquarium') {
           syncAdminStateToPeers(conn);
         }
-      } else if (data.type === 'SYNC_SETTINGS') {
-        if (typeof data.showResetBtn !== 'undefined') applyResetBtnVisibility(data.showResetBtn);
-        if (typeof data.autoApprove !== 'undefined') applyAutoApproveState(data.autoApprove);
       } else if (data.type === 'ADMIN_STATE_SYNC') {
-        if (typeof data.showResetBtn !== 'undefined') applyResetBtnVisibility(data.showResetBtn);
-        if (typeof data.autoApprove !== 'undefined') applyAutoApproveState(data.autoApprove);
+        if (typeof data.autoApprove !== 'undefined') applyAutoApproveState(data.autoApprove, false);
         if (Array.isArray(data.pendingSubmissions)) {
           appState.pendingSubmissions = data.pendingSubmissions;
         }
@@ -907,37 +864,41 @@
         }
         renderPendingQueue();
         renderPadRemoteAdminModal();
+      } else if (data.type === 'ADMIN_RESET_AQUARIUM') {
+        if (appState.mode === 'aquarium') {
+          resetAquariumState(true);
+        }
       } else if (data.type === 'ADMIN_SET_AUTO_APPROVE') {
         if (appState.mode === 'aquarium') {
           applyAutoApproveState(data.autoApprove, true);
           syncAdminStateToPeers();
-          showToast(data.autoApprove ? 'iPadから「常に自動許可」がONになりました' : 'iPadから「常に自動許可」がOFFになりました');
         }
       } else if (data.type === 'ADMIN_APPROVE_SUBMISSION') {
         if (appState.mode === 'aquarium') {
-          const item = appState.pendingSubmissions.find(s => s.id === data.submissionId);
-          if (item) {
+          const target = appState.pendingSubmissions.find(s => s.id === data.submissionId);
+          if (target) {
             appState.pendingSubmissions = appState.pendingSubmissions.filter(s => s.id !== data.submissionId);
             renderPendingQueue();
-            approveAndReleaseCreature(item);
+            approveAndReleaseCreature(target);
+            syncAdminStateToPeers();
           }
-          syncAdminStateToPeers();
         }
       } else if (data.type === 'ADMIN_REJECT_SUBMISSION') {
         if (appState.mode === 'aquarium') {
-          const item = appState.pendingSubmissions.find(s => s.id === data.submissionId);
+          const target = appState.pendingSubmissions.find(s => s.id === data.submissionId);
           appState.pendingSubmissions = appState.pendingSubmissions.filter(s => s.id !== data.submissionId);
           renderPendingQueue();
-          if (item && item.creatureId) {
-            broadcastToPeers({ type: 'CREATURE_REMOVED', creatureId: item.creatureId });
+          if (target && target.creatureId) {
+            broadcastToPeers({ type: 'CREATURE_REMOVED', creatureId: target.creatureId });
           }
           syncAdminStateToPeers();
-          showToast('iPadの管理者操作で投稿を却下しました');
         }
       } else if (data.type === 'DROP_FOOD') {
         if (typeof data.normX === 'number' && typeof data.normY === 'number') {
           dropFoodAtNormalized(data.normX, data.normY, false);
         }
+      } else if (data.type === 'PING') {
+        if (conn && conn.open) conn.send({ type: 'PONG' });
       }
     }
 
@@ -1038,16 +999,36 @@
       }
     }
 
-    function connectToAquariumRoom(targetCode) {
+    function scheduleAutoReconnect() {
+      if (appState.mode !== 'pad' || !appState.connectedRoomCode) return;
+      if (reconnectTimer) return;
+      const statusEl = document.getElementById('padConnectionStatus');
+      if (statusEl) {
+        statusEl.textContent = `🔄 ルーム [${appState.connectedRoomCode}] に自動再接続中...`;
+      }
+      reconnectTimer = setTimeout(() => {
+        reconnectTimer = null;
+        if (appState.mode === 'pad' && appState.connectedRoomCode) {
+          if (!clientConnection || !clientConnection.open) {
+            connectToAquariumRoom(appState.connectedRoomCode, true);
+          }
+        }
+      }, 2000);
+    }
+
+    function connectToAquariumRoom(targetCode, isAutoRetry = false) {
       const cleanCode = (targetCode || '').trim().toUpperCase();
       if (cleanCode.length !== 4) {
-        showToast('4桁のルームIDを入力してください');
+        if (!isAutoRetry) showToast('4桁のルームIDを入力してください');
         return;
       }
 
+      appState.connectedRoomCode = cleanCode;
       document.getElementById('targetRoomInput').value = cleanCode;
       const statusEl = document.getElementById('padConnectionStatus');
-      statusEl.textContent = `ルーム [${cleanCode}] に接続中...`;
+      if (!isAutoRetry) {
+        statusEl.textContent = `ルーム [${cleanCode}] に接続中...`;
+      }
 
       if (bc) {
         bc.postMessage({ type: 'REQUEST_SYNC' });
@@ -1058,6 +1039,53 @@
         return;
       }
 
+      if (keepAliveTimer) {
+        clearInterval(keepAliveTimer);
+        keepAliveTimer = null;
+      }
+
+      const openDataChannel = () => {
+        if (!peer || peer.destroyed) return;
+        if (clientConnection && clientConnection.open) return;
+
+        clientConnection = peer.connect(PEER_PREFIX + cleanCode, { reliable: true });
+        clientConnection.on('open', () => {
+          if (reconnectTimer) {
+            clearTimeout(reconnectTimer);
+            reconnectTimer = null;
+          }
+          statusEl.textContent = `✅ 大画面水槽 [${cleanCode}] と接続完了！`;
+          if (!isAutoRetry) {
+            showToast(`大画面水槽 [${cleanCode}] に接続しました！`);
+          }
+          clientConnection.send({ type: 'REQUEST_SYNC' });
+
+          if (keepAliveTimer) clearInterval(keepAliveTimer);
+          keepAliveTimer = setInterval(() => {
+            if (clientConnection && clientConnection.open) {
+              clientConnection.send({ type: 'PING' });
+            } else if (appState.mode === 'pad' && appState.connectedRoomCode) {
+              scheduleAutoReconnect();
+            }
+          }, 5000);
+        });
+        clientConnection.on('data', (data) => {
+          handleIncomingSyncMessage(data, clientConnection);
+        });
+        clientConnection.on('close', () => {
+          statusEl.textContent = '接続が切れました。自動再接続しています...';
+          scheduleAutoReconnect();
+        });
+        clientConnection.on('error', () => {
+          scheduleAutoReconnect();
+        });
+      };
+
+      if (peer && !peer.destroyed && peer.open) {
+        openDataChannel();
+        return;
+      }
+
       if (peer) {
         try { peer.destroy(); } catch (e) {}
       }
@@ -1065,35 +1093,39 @@
       try {
         peer = new Peer();
         peer.on('open', () => {
-          clientConnection = peer.connect(PEER_PREFIX + cleanCode, { reliable: true });
-          clientConnection.on('open', () => {
-            statusEl.textContent = `✅ 大画面水槽 [${cleanCode}] と接続完了！`;
-            showToast(`大画面水槽 [${cleanCode}] に接続しました！`);
-            clientConnection.send({ type: 'REQUEST_SYNC' });
-          });
-          clientConnection.on('data', (data) => {
-            handleIncomingSyncMessage(data, clientConnection);
-          });
-          clientConnection.on('close', () => {
-            statusEl.textContent = '接続が切れました。再度「接続」を押してください';
-          });
-          clientConnection.on('error', () => {
-            statusEl.textContent = '接続エラー：ルームIDを確認してください';
-          });
+          openDataChannel();
+        });
+        peer.on('disconnected', () => {
+          if (peer && !peer.destroyed) {
+            try { peer.reconnect(); } catch (e) {}
+          }
+          scheduleAutoReconnect();
         });
         peer.on('error', () => {
-          statusEl.textContent = '水槽が見つかりませんでした（IDを確認してください）';
+          statusEl.textContent = `再接続を待機中 [${cleanCode}]...`;
+          scheduleAutoReconnect();
         });
       } catch (e) {
-        statusEl.textContent = '接続の初期化に失敗しました';
+        scheduleAutoReconnect();
       }
     }
+
+    document.addEventListener('visibilitychange', () => {
+      if (document.visibilityState === 'visible' && appState.mode === 'pad' && appState.connectedRoomCode) {
+        if (!clientConnection || !clientConnection.open) {
+          connectToAquariumRoom(appState.connectedRoomCode, true);
+        } else {
+          clientConnection.send({ type: 'REQUEST_SYNC' });
+        }
+      }
+    });
 
     function receiveCreatureData(payload) {
       if (!payload || !payload.imageData) return;
 
       if (appState.autoApprove) {
         approveAndReleaseCreature(payload);
+        syncAdminStateToPeers();
       } else {
         const submission = {
           id: 'sub-' + Date.now() + '-' + Math.random().toString(36).slice(2, 6),
@@ -1153,17 +1185,18 @@
       const fishCountEl = document.getElementById('padRemoteFishCountText');
       if (!pendingListEl || !fishListEl) return;
 
-      const pendingCount = appState.pendingSubmissions.length;
-      if (pendingCountEl) pendingCountEl.textContent = `${pendingCount}件`;
+      const pCount = appState.pendingSubmissions.length;
+      if (pendingCountEl) pendingCountEl.textContent = `${pCount}件`;
 
-      if (pendingCount === 0) {
+      const swimLabels = { fish: '🐟 スイスイ', jelly: '🪼 ふわふわ', glide: '🐢 ゆったり' };
+
+      if (pCount === 0) {
         pendingListEl.innerHTML = `
           <p class="text-[11px] text-slate-400 text-center py-3 bg-slate-950/40 rounded-xl border border-white/5">
             現在、承認待ちの絵はありません
           </p>
         `;
       } else {
-        const swimLabels = { fish: '🐟 スイスイ', jelly: '🪼 ふわふわ', glide: '🐢 ゆったり' };
         pendingListEl.innerHTML = '';
         appState.pendingSubmissions.forEach((item) => {
           const card = document.createElement('div');
@@ -1199,7 +1232,7 @@
             renderPendingQueue();
             renderPadRemoteAdminModal();
             broadcastToPeers({ type: 'ADMIN_APPROVE_SUBMISSION', submissionId: item.id });
-            showToast('許可を送信しました');
+            showToast('許可を送信しました！');
           };
 
           const btnReject = document.createElement('button');
@@ -1216,6 +1249,7 @@
 
           actions.appendChild(btnApprove);
           actions.appendChild(btnReject);
+
           card.appendChild(thumbWrap);
           card.appendChild(info);
           card.appendChild(actions);
@@ -1223,10 +1257,10 @@
         });
       }
 
-      const fishes = appState.remoteFishList || [];
-      if (fishCountEl) fishCountEl.textContent = `${fishes.length}匹`;
+      const fCount = appState.remoteFishList.length;
+      if (fishCountEl) fishCountEl.textContent = `${fCount}匹`;
 
-      if (fishes.length === 0) {
+      if (fCount === 0) {
         fishListEl.innerHTML = `
           <p class="text-[11px] text-slate-400 text-center py-3 bg-slate-950/40 rounded-xl border border-white/5">
             大画面と接続すると泳いでいる魚が表示されます
@@ -1234,7 +1268,8 @@
         `;
       } else {
         fishListEl.innerHTML = '';
-        [...fishes].reverse().forEach((f) => {
+        const reversed = [...appState.remoteFishList].reverse();
+        reversed.forEach((f) => {
           const row = document.createElement('div');
           row.className = 'flex items-center justify-between gap-2 bg-slate-950/75 border border-white/10 p-1.5 rounded-xl';
 
@@ -1265,7 +1300,7 @@
             appState.remoteFishList = appState.remoteFishList.filter(item => item.id !== f.id);
             renderPadRemoteAdminModal();
             broadcastToPeers({ type: 'DELETE_CREATURE', creatureId: f.id });
-            showToast(`🗑️ ${f.name ? `「${f.name}」` : '魚'}を削除しました`);
+            showToast(`「${f.name || '選択した魚'}」を消すよう送信しました`);
           };
 
           row.appendChild(left);
@@ -1299,6 +1334,7 @@
       }
       if (notifyPeers) {
         broadcastToPeers({ type: 'CREATURE_REMOVED', creatureId });
+        syncAdminStateToPeers();
       }
       return true;
     }
@@ -1460,21 +1496,25 @@
       const count = appState.pendingSubmissions.length;
 
       if (countTextEl) countTextEl.textContent = `${count}件`;
-      if (count > 0) {
-        if (badgeEl) {
+      if (badgeEl) {
+        if (count > 0) {
           badgeEl.textContent = count;
           badgeEl.classList.remove('hidden');
+        } else {
+          badgeEl.classList.add('hidden');
         }
-        if (padBadgeEl) {
+      }
+      if (padBadgeEl) {
+        if (count > 0) {
           padBadgeEl.textContent = count;
           padBadgeEl.classList.remove('hidden');
+        } else {
+          padBadgeEl.classList.add('hidden');
         }
-      } else {
-        if (badgeEl) badgeEl.classList.add('hidden');
-        if (padBadgeEl) padBadgeEl.classList.add('hidden');
       }
 
       if (!listEl) return;
+
       if (count === 0) {
         listEl.innerHTML = `
           <p class="text-[11px] text-slate-400 text-center py-3 bg-slate-950/40 rounded-xl border border-white/5">
@@ -1635,7 +1675,7 @@
           for (let i = 0; i < 18; i++) {
             appState.bubbles.push({
               x: startX + (Math.random() - 0.5) * 80,
-              y: startY + Math.random() * 50,
+              y: startY + (Math.random() - 0.5) * 50,
               r: 3 + Math.random() * 6,
               speed: 1.5 + Math.random() * 2.2,
               wobble: Math.random() * Math.PI * 2
@@ -1649,7 +1689,9 @@
     function updateFishCountLabel() {
       document.getElementById('fishCountLabel').textContent = `泳いでいる生きもの: ${appState.creatures.length}匹`;
       renderActiveFishList();
-      syncAdminStateToPeers();
+      if (appState.mode === 'aquarium') {
+        syncAdminStateToPeers();
+      }
     }
 
     function createSampleCreatures() {
@@ -2324,10 +2366,8 @@
     }
 
     function dropFoodAtNormalized(normX, normY, broadcast = true) {
-      const W = aqCanvas.width;
-      const H = aqCanvas.height;
-      const x = Math.max(20, Math.min(W - 20, normX * W));
-      const y = Math.max(20, Math.min(H - 50, normY * H));
+      const x = Math.max(0.05, Math.min(0.95, normX)) * aqCanvas.width;
+      const y = Math.max(0.08, Math.min(0.92, normY)) * aqCanvas.height;
 
       SoundFX.playFeedDrop();
       appState.ripples.push({ x, y, r: 6, alpha: 0.85 });
@@ -2374,8 +2414,8 @@
         return;
       }
 
-      const normX = x / Math.max(1, aqCanvas.width);
-      const normY = y / Math.max(1, aqCanvas.height);
+      const normX = x / Math.max(1, rect.width);
+      const normY = y / Math.max(1, rect.height);
       dropFoodAtNormalized(normX, normY, true);
     });
 
@@ -2772,6 +2812,15 @@
     // モード選択ボタン
     document.getElementById('btnModeAquarium').addEventListener('click', () => {
       appState.mode = 'aquarium';
+      appState.connectedRoomCode = '';
+      if (reconnectTimer) {
+        clearTimeout(reconnectTimer);
+        reconnectTimer = null;
+      }
+      if (keepAliveTimer) {
+        clearInterval(keepAliveTimer);
+        keepAliveTimer = null;
+      }
       document.getElementById('modeModal').classList.add('hidden');
       const studio = document.getElementById('drawingStudio');
       studio.classList.add('hidden');
@@ -2802,7 +2851,11 @@
         returnBtn.classList.remove('hidden');
         returnBtn.classList.add('flex');
       }
-      broadcastToPeers({ type: 'REQUEST_SYNC' });
+      if (appState.connectedRoomCode && (!clientConnection || !clientConnection.open)) {
+        connectToAquariumRoom(appState.connectedRoomCode, true);
+      } else {
+        broadcastToPeers({ type: 'REQUEST_SYNC' });
+      }
       showToast('水槽画面へ移動しました！タップで大画面にもエサをあげられます');
     });
 
@@ -2821,7 +2874,7 @@
 
     document.getElementById('btnCloseStudio').addEventListener('click', closeDrawingStudio);
 
-    // iPad側からの管理者画面ボタン（パスワード 0920 認証）
+    // iPadリモート管理者モーダル＆操作ボタン
     document.getElementById('btnPadAdminModal').addEventListener('click', () => {
       if (!appState.adminUnlocked) {
         openAdminAuthModal('pad_admin');
@@ -2834,29 +2887,23 @@
 
     document.getElementById('btnPadLockAdmin').addEventListener('click', () => {
       appState.adminUnlocked = false;
-      document.getElementById('adminLockIcon').textContent = '🔒';
-      document.getElementById('padAdminLockIcon').textContent = '🔒';
+      const lockIcon = document.getElementById('adminLockIcon');
+      if (lockIcon) lockIcon.textContent = '🔒';
+      const padLockIcon = document.getElementById('padAdminLockIcon');
+      if (padLockIcon) padLockIcon.textContent = '🔒';
       closePadAdminModal();
       showToast('管理者画面をロックしました');
     });
 
-    document.getElementById('padAutoApproveToggle').addEventListener('change', (e) => {
-      const enabled = e.target.checked;
-      applyAutoApproveState(enabled, false);
-      broadcastToPeers({ type: 'ADMIN_SET_AUTO_APPROVE', autoApprove: enabled });
-      showToast(enabled ? '「常に自動許可」をONにしました' : '「常に自動許可」をOFFにしました');
-    });
-
-    document.getElementById('btnPadRemoteReset').addEventListener('click', () => {
-      broadcastToPeers({ type: 'RESET_AQUARIUM' });
-      appState.mySentCreatures = [];
-      renderMySentFishList();
-      SoundFX.playFeedDrop();
-      showToast('大画面の水槽にリセットを送信しました！');
-      setTimeout(() => {
-        broadcastToPeers({ type: 'REQUEST_SYNC' });
-      }, 300);
-    });
+    const padAutoApproveEl = document.getElementById('padAutoApproveToggle');
+    if (padAutoApproveEl) {
+      padAutoApproveEl.addEventListener('change', (e) => {
+        const nextVal = e.target.checked;
+        applyAutoApproveState(nextVal, false);
+        broadcastToPeers({ type: 'ADMIN_SET_AUTO_APPROVE', autoApprove: nextVal });
+        showToast(nextVal ? '「常に自動許可」をONにしました' : '「常に自動許可」をOFFにしました');
+      });
+    }
 
     // 水槽コントロールボタン
     document.getElementById('btnToggleTheme').addEventListener('click', () => {
@@ -2873,8 +2920,69 @@
       showToast(SoundFX.enabled ? '効果音: ON' : '効果音: OFF');
     });
 
-    document.getElementById('btnResetFish').addEventListener('click', () => {
+    let adminResetConfirmTimer = null;
+    document.getElementById('btnAdminResetFish').addEventListener('click', () => {
+      if (!appState.adminUnlocked) {
+        openAdminAuthModal('aquarium_panel');
+        return;
+      }
+      const btn = document.getElementById('btnAdminResetFish');
+      const label = document.getElementById('adminResetBtnLabel');
+      if (btn.dataset.confirming !== 'true') {
+        btn.dataset.confirming = 'true';
+        btn.classList.remove('bg-rose-500/25', 'text-rose-100');
+        btn.classList.add('bg-rose-600', 'text-white');
+        label.textContent = '⚠️ 本当にリセットしますか？（もう一度押す）';
+        clearTimeout(adminResetConfirmTimer);
+        adminResetConfirmTimer = setTimeout(() => {
+          btn.dataset.confirming = 'false';
+          btn.classList.remove('bg-rose-600', 'text-white');
+          btn.classList.add('bg-rose-500/25', 'text-rose-100');
+          label.textContent = '水槽を初期状態にリセットする';
+        }, 3500);
+        return;
+      }
+
+      clearTimeout(adminResetConfirmTimer);
+      btn.dataset.confirming = 'false';
+      btn.classList.remove('bg-rose-600', 'text-white');
+      btn.classList.add('bg-rose-500/25', 'text-rose-100');
+      label.textContent = '水槽を初期状態にリセットする';
       resetAquariumState(true);
+    });
+
+    let padAdminResetConfirmTimer = null;
+    document.getElementById('btnPadAdminResetFish').addEventListener('click', () => {
+      if (!appState.adminUnlocked) {
+        openAdminAuthModal('pad_admin');
+        return;
+      }
+      const btn = document.getElementById('btnPadAdminResetFish');
+      const label = document.getElementById('padAdminResetBtnLabel');
+      if (btn.dataset.confirming !== 'true') {
+        btn.dataset.confirming = 'true';
+        btn.classList.remove('bg-rose-500/25', 'text-rose-100');
+        btn.classList.add('bg-rose-600', 'text-white');
+        label.textContent = '⚠️ 本当にリセットしますか？（もう一度押す）';
+        clearTimeout(padAdminResetConfirmTimer);
+        padAdminResetConfirmTimer = setTimeout(() => {
+          btn.dataset.confirming = 'false';
+          btn.classList.remove('bg-rose-600', 'text-white');
+          btn.classList.add('bg-rose-500/25', 'text-rose-100');
+          label.textContent = '水槽を初期状態にリセットする';
+        }, 3500);
+        return;
+      }
+
+      clearTimeout(padAdminResetConfirmTimer);
+      btn.dataset.confirming = 'false';
+      btn.classList.remove('bg-rose-600', 'text-white');
+      btn.classList.add('bg-rose-500/25', 'text-rose-100');
+      label.textContent = '水槽を初期状態にリセットする';
+      broadcastToPeers({ type: 'ADMIN_RESET_AQUARIUM' });
+      appState.mySentCreatures = [];
+      renderMySentFishList();
+      showToast('水槽のリセットを実行しました');
     });
 
     // iPad連携カードの折りたたみ
@@ -3124,17 +3232,6 @@
       applyAutoApproveState(e.target.checked, true);
       syncAdminStateToPeers();
       showToast(e.target.checked ? '「常に自動許可」をONにしました' : '「常に自動許可」をOFFにしました（管理者承認制）');
-    });
-
-    // リセットボタンの表示・非表示切替（管理者設定 → iPad側にも同期）
-    document.getElementById('showResetBtnToggle').addEventListener('change', (e) => {
-      applyResetBtnVisibility(e.target.checked);
-      syncAdminStateToPeers();
-      if (appState.showResetBtn) {
-        showToast('「リセット」ボタンを表示しました');
-      } else {
-        showToast('「リセット」ボタンを非表示にしました');
-      }
     });
 
     // 右上パネル＆周辺UIの完全非表示／再表示切り替え
