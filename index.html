@@ -1,4 +1,4 @@
-<!DOCTYPE html>
+
 <html lang="ja">
 <head>
   <meta charset="UTF-8" />
@@ -124,7 +124,7 @@
         <button id="btnToggleSyncCard" class="flex items-center gap-1.5 bg-cyan-500/25 hover:bg-cyan-500/35 backdrop-blur-md border border-cyan-300/40 px-3 py-1.5 rounded-xl text-xs font-bold text-cyan-100 shadow-lg transition active:scale-95">
           <span class="w-2 h-2 rounded-full bg-emerald-400 animate-pulse" id="peerStatusDot"></span>
           <span>iPad連携: <strong id="roomCodeDisplay" class="font-mono tracking-wider text-white">----</strong></span>
-          <span id="syncCardChevron" class="text-[10px] opacity-80">▲</span>
+          <span id="syncCardChevron" class="text-[10px] opacity-80">▼</span>
         </button>
 
         <!-- 右上パネル＆UIを隠すボタン -->
@@ -133,8 +133,8 @@
         </button>
       </div>
 
-      <!-- 展開されるQRコード＆接続案内パネル（コンパクトサイズ・初期は折りたたみ） -->
-      <div id="syncCardBody" class="hidden w-52 sm:w-56 bg-slate-900/85 backdrop-blur-xl border border-cyan-300/25 rounded-2xl p-3 shadow-2xl text-center space-y-2 transition-all">
+      <!-- 展開されるQRコード＆接続案内パネル（コンパクトサイズ・初期から表示） -->
+      <div id="syncCardBody" class="w-52 sm:w-56 bg-slate-900/85 backdrop-blur-xl border border-cyan-300/25 rounded-2xl p-3 shadow-2xl text-center space-y-2 transition-all">
         <div class="flex items-center justify-between">
           <p class="text-[11px] font-bold text-cyan-200">📱 iPad連携</p>
           <button id="btnCloseSyncBody" class="text-[10px] text-slate-400 hover:text-white px-1.5 py-0.5 rounded bg-white/5">✕ 閉じる</button>
@@ -2985,8 +2985,8 @@
       showToast('水槽のリセットを実行しました');
     });
 
-    // iPad連携カードの折りたたみ
-    let syncCardOpen = false;
+    // iPad連携カードの折りたたみ（初期状態は表示）
+    let syncCardOpen = true;
     function setSyncCardOpen(open) {
       syncCardOpen = open;
       const body = document.getElementById('syncCardBody');
